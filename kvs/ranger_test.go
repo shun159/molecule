@@ -124,7 +124,7 @@ func TestRangerAcrossNodes(t *testing.T) {
 	var nodes []*proc.Node
 	for _, name := range []string{"a@ranger", "b@ranger"} {
 		n := proc.NewNode(name)
-		d, err := dist.Start(n, dist.Config{Listen: "127.0.0.1:0", Cookie: "ranger", Resolve: resolve})
+		d, err := dist.Start(dist.Config{Listen: "127.0.0.1:0", Cookie: "ranger", Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}

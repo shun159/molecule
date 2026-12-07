@@ -19,6 +19,7 @@ type Option func(*options)
 type options struct {
 	workers int
 	max     int
+	node    *proc.Node
 }
 
 // Workers runs n workers: as many as the cores, if not given.
@@ -29,14 +30,19 @@ func Workers(n int) Option { return func(o *options) { o.workers = n } }
 // worker. stage.DefaultMax if not given.
 func Max(n int) Option { return func(o *options) { o.max = n } }
 
-// Run runs f, its workers on n, and returns what it gives to range over:
+// OnNode runs the workers on n rather than on the node of the program,
+// proc.Default.
+func OnNode(n *proc.Node) Option { return func(o *options) { o.node = n } }
+
+// Run runs f, its workers on the node of the program, and returns what it gives to range over:
 // each event, and, if a worker or a source ends other than normally, its
 // reason once, at the end. Breaking off the range stops the workers.
-func Run[S, T any](ctx context.Context, n *proc.Node, f Flow[S, T], opts ...Option) iter.Seq2[T, error] {
-	o := options{workers: runtime.GOMAXPROCS(0), max: stage.DefaultMax}
+func Run[S, T any](ctx context.Context, f Flow[S, T], opts ...Option) iter.Seq2[T, error] {
+	o := options{workers: runtime.GOMAXPROCS(0), max: stage.DefaultMax, node: proc.Default()}
 	for _, opt := range opts {
 		opt(&o)
 	}
+	n := o.node
 	layers := append(slices.Clip(f.done), layerOf(f, nil))
 	return func(yield func(T, error) bool) {
 		var zero T

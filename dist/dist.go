@@ -14,6 +14,8 @@ import (
 
 // Config configures the distribution of a node.
 type Config struct {
+	// Node is the node to distribute, proc.Default if nil.
+	Node *proc.Node
 	// Listen is the address to accept connections from other nodes on, as
 	// for net.Listen. Empty, the node only connects to others.
 	Listen string
@@ -92,9 +94,13 @@ type peer struct {
 
 var errUnnamed = errors.New("dist: the node needs a name of its own")
 
-// Start distributes n. The node must have a name of its own, by which the
-// others reach it.
-func Start(n *proc.Node, cfg Config) (*Dist, error) {
+// Start distributes the node of cfg. The node must have a name of its
+// own, by which the others reach it: see proc.Init.
+func Start(cfg Config) (*Dist, error) {
+	n := cfg.Node
+	if n == nil {
+		n = proc.Default()
+	}
 	if n.Name() == proc.DefaultNodeName {
 		return nil, errUnnamed
 	}

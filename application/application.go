@@ -67,11 +67,12 @@ type (
 	killTop struct{}
 )
 
-// Start starts apps on n, in order, and returns once they all have
-// started. If one fails to start, those already started are stopped, in
-// reverse order, and the error returned.
-func Start(ctx context.Context, n *proc.Node, apps ...App) (*Running, error) {
-	r := &Running{n: n, done: make(chan struct{})}
+// Start starts apps, in order, on the node of the program or the one
+// actor.OnNode gives, and returns once they all have started. If one fails
+// to start, those already started are stopped, in reverse order, and the
+// error returned.
+func Start(ctx context.Context, apps []App, opts ...actor.Option) (*Running, error) {
+	r := &Running{n: actor.StartOptionsOf(opts).OnNode(), done: make(chan struct{})}
 	if err := r.Start(ctx, apps...); err != nil {
 		r.stopAll(context.Background())
 		return nil, err
@@ -301,19 +302,19 @@ func stopApps(ctx context.Context, n *proc.Node, apps []*running) error {
 	return errors.Join(errs...)
 }
 
-// Run starts apps on n, and runs them until ctx is done, the program gets
-// SIGINT or SIGTERM, or a permanent application ends; then it stops them,
-// in reverse order, and returns: nil, or the end of the permanent
-// application. It is what main does.
+// Run starts apps, as Start does, and runs them until ctx is done, the
+// program gets SIGINT or SIGTERM, or a permanent application ends; then
+// it stops them, in reverse order, and returns: nil, or the end of the
+// permanent application. It is what main does.
 //
 // Done while the applications start, ctx stops them once started, as
 // they stop at any other time: their start is not cut short. A second
 // signal ends the program at once, as it would without Run.
-func Run(ctx context.Context, n *proc.Node, apps ...App) error {
+func Run(ctx context.Context, apps []App, opts ...actor.Option) error {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	context.AfterFunc(ctx, stop)
-	r, err := Start(context.Background(), n, apps...)
+	r, err := Start(context.Background(), apps, opts...)
 	if err != nil {
 		return err
 	}

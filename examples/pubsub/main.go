@@ -75,11 +75,12 @@ func main() {
 // joinNodes starts the distribution of n, on its address of addrs, and
 // keeps it connected to the other nodes of addrs.
 func joinNodes(n *proc.Node, addrs map[string]string) *dist.Dist {
-	d, err := dist.Start(n, dist.Config{
+	d, err := dist.Start(dist.Config{
 		Listen:   addrs[n.Name()],
 		Cookie:   "pubsub",
 		Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 		TickTime: 4 * time.Second,
+		Node:     n,
 	})
 	if err != nil {
 		log.Fatal(err)

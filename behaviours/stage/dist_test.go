@@ -29,7 +29,7 @@ func cluster(t testing.TB, names ...string) ([]*proc.Node, []*dist.Dist) {
 	var dists []*dist.Dist
 	for _, name := range names {
 		n := proc.NewNode(name)
-		d, err := dist.Start(n, dist.Config{Listen: "127.0.0.1:0", Cookie: "stage", Resolve: resolve})
+		d, err := dist.Start(dist.Config{Listen: "127.0.0.1:0", Cookie: "stage", Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}

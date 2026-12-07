@@ -40,11 +40,12 @@ func main() {
 	peerName, peerAddr, _ := strings.Cut(*peer, "=")
 
 	n := proc.NewNode(*name)
-	d, err := dist.Start(n, dist.Config{
+	d, err := dist.Start(dist.Config{
 		Listen:   *listen,
 		Cookie:   "failover",
 		Resolve:  func(node string) (string, bool) { return peerAddr, node == peerName },
 		TickTime: 4 * time.Second,
+		Node:     n,
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -52,13 +53,13 @@ func main() {
 	defer d.Stop()
 
 	w := Worker{Node: *name, Peer: peerName, Primary: *primary, Every: 500 * time.Millisecond}
-	err = application.Run(context.Background(), n, application.App{
+	err = application.Run(context.Background(), []application.App{{
 		Name: "failover",
 		Start: supervisor.Child(supervisor.Spec{Children: []supervisor.ChildSpec{
 			{ID: "console", Start: consoleChild(os.Stdout)},
 			{ID: "worker", Start: genserver.Child(w, actor.WithName(workerName))},
 		}}),
-	})
+	}}, actor.OnNode(n))
 	if err != nil {
 		log.Fatal(err)
 	}

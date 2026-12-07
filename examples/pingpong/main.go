@@ -73,7 +73,8 @@ func main() {
 // startNode starts a distributed node running the pong server.
 func startNode(name string, cfg dist.Config) (*proc.Node, *dist.Dist, error) {
 	n := proc.NewNode(name)
-	d, err := dist.Start(n, cfg)
+	cfg.Node = n
+	d, err := dist.Start(cfg)
 	if err != nil {
 		return nil, nil, err
 	}

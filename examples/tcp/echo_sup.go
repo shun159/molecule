@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/application"
 	"github.com/shun159/molecule/behaviours/supervisor"
 	"github.com/shun159/molecule/proc"
@@ -33,7 +34,7 @@ func echoSup(addr string, l *listener) supervisor.Spec {
 // on, which the listener has once started.
 func startEcho(ctx context.Context, n *proc.Node, addr string) (*application.Running, net.Addr, error) {
 	l := &listener{}
-	r, err := application.Start(ctx, n, application.App{Name: "echo", Start: supervisor.Child(echoSup(addr, l))})
+	r, err := application.Start(ctx, []application.App{{Name: "echo", Start: supervisor.Child(echoSup(addr, l))}}, actor.OnNode(n))
 	if err != nil {
 		return nil, nil, err
 	}

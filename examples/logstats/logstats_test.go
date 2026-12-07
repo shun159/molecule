@@ -137,7 +137,7 @@ func TestTwoNodes(t *testing.T) {
 	var nodes []*proc.Node
 	for i, name := range names {
 		n := proc.NewNode(name)
-		d, err := dist.Start(n, dist.Config{Listen: "127.0.0.1:0", Cookie: "logstats", Resolve: resolve})
+		d, err := dist.Start(dist.Config{Listen: "127.0.0.1:0", Cookie: "logstats", Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}
