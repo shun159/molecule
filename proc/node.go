@@ -1,14 +1,15 @@
 package proc
 
 import (
+	"errors"
 	"log/slog"
 	"math/rand/v2"
 	"sync"
 	"sync/atomic"
 )
 
-// DefaultNodeName is the name of Default, and of a node NewNode is given
-// an empty name for.
+// DefaultNodeName is the name of Default when Init did not run, and of a
+// node NewNode is given an empty name for.
 const DefaultNodeName = "nonode@nohost"
 
 // Node is a runtime instance that owns a set of local processes, the
@@ -48,14 +49,51 @@ func NewNode(name string, opts ...Option) *Node {
 	return n
 }
 
-// Default returns the node of a program that needs no other: named
-// DefaultNodeName, made at its first use, and the same one for the life of
-// the program, as the node of an Erlang system not distributed. A program
-// that distributes its node, or sets its logger or events, makes its own
-// with NewNode.
-func Default() *Node { return defaultNode() }
+// Default returns the node of the program: the one Init made, or, if
+// Init did not run first, one named DefaultNodeName, as the node of an
+// Erlang system not distributed. It is the same node for the life of the
+// program.
+func Default() *Node { return programNode.get() }
 
-var defaultNode = sync.OnceValue(func() *Node { return NewNode(DefaultNodeName) })
+// Init makes the node of the program, which Default returns, as erl
+// -sname names an Erlang node: once, at the start of main, before any use
+// of Default. Its name goes into every PID of the node, and does not
+// change afterwards. Init returns ErrInitialized if the node of the
+// program is already made.
+func Init(name string, opts ...Option) error { return programNode.init(name, opts) }
+
+// ErrInitialized is returned by Init once the node of the program is made.
+var ErrInitialized = errors.New("proc: the node of the program is already made")
+
+var programNode defaultNode
+
+// defaultNode is made once: by init, or by the first get.
+type defaultNode struct {
+	mu sync.Mutex
+	n  atomic.Pointer[Node]
+}
+
+func (d *defaultNode) get() *Node {
+	if n := d.n.Load(); n != nil {
+		return n
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.n.Load() == nil {
+		d.n.Store(NewNode(DefaultNodeName))
+	}
+	return d.n.Load()
+}
+
+func (d *defaultNode) init(name string, opts []Option) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.n.Load() != nil {
+		return ErrInitialized
+	}
+	d.n.Store(NewNode(name, opts...))
+	return nil
+}
 
 // Name returns the node name.
 func (n *Node) Name() string { return n.name }
