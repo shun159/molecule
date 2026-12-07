@@ -152,12 +152,14 @@ func Open(ctx context.Context, owner *proc.Self, addr string, opts Options) (Soc
 	if err != nil {
 		return Socket{}, err
 	}
-	return Start(owner.Node(), pc.(*net.UDPConn), owner.PID(), opts), nil
+	opts.Node = owner.Node()
+	return Start(pc.(*net.UDPConn), owner.PID(), opts), nil
 }
 
 // Start makes a socket of conn, opened by other means, owned by owner. The
 // socket owns conn from then on, and closes it.
-func Start(n *proc.Node, conn *net.UDPConn, owner proc.PID, opts Options) Socket {
+func Start(conn *net.UDPConn, owner proc.PID, opts Options) Socket {
+	n := opts.node()
 	sock := Socket{conn: udpConn{conn}}
 	if a, ok := conn.LocalAddr().(*net.UDPAddr); ok {
 		sock.LocalAddr = a.AddrPort()

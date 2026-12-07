@@ -230,12 +230,15 @@ func Connect(ctx context.Context, owner *proc.Self, addr string, opts Options) (
 	if err != nil {
 		return Socket{}, err
 	}
-	return Start(owner.Node(), conn, owner.PID(), opts), nil
+	opts.Node = owner.Node()
+	return Start(conn, owner.PID(), opts), nil
 }
 
 // Start makes a socket of conn, a connection made by other means, owned by
-// owner. The socket owns conn from then on, and closes it.
-func Start(n *proc.Node, conn net.Conn, owner proc.PID, opts Options) Socket {
+// owner, on the node of opts. The socket owns conn from then on, and
+// closes it.
+func Start(conn net.Conn, owner proc.PID, opts Options) Socket {
+	n := opts.node()
 	w := newWriter(conn, opts)
 	addrs := Socket{LocalAddr: conn.LocalAddr(), RemoteAddr: conn.RemoteAddr(), w: w}
 	started := make(chan struct{})

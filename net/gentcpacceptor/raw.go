@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/proc"
 )
 
@@ -43,9 +44,10 @@ func NewRawListener(spec Spec, h Handler) *Listener {
 	})
 }
 
-// StartRaw starts a listener running h on each connection, on its own.
-func StartRaw(ctx context.Context, n *proc.Node, spec Spec, h Handler) (*Listener, error) {
-	return start(ctx, n, NewRawListener(spec, h))
+// StartRaw starts a listener running h on each connection, on its own,
+// as Start does.
+func StartRaw(ctx context.Context, spec Spec, h Handler, opts ...actor.Option) (*Listener, error) {
+	return start(ctx, NewRawListener(spec, h), opts)
 }
 
 // connExit is the exit reason of a handler that returned err: errors of

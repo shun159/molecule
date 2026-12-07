@@ -585,7 +585,7 @@ func TestStart(t *testing.T) {
 	inProc(t, n, func(s *proc.Self) {
 		a, b := net.Pipe()
 		defer b.Close()
-		sock := gentcp.Start(n, a, s.PID(), gentcp.Options{Active: gentcp.Once})
+		sock := gentcp.Start(a, s.PID(), gentcp.Options{Active: gentcp.Once, Node: n})
 		go io.WriteString(b, "hi")
 		wantData(t, s, sock, "hi")
 	})
@@ -598,7 +598,7 @@ func TestReadsOnDemand(t *testing.T) {
 	inProc(t, n, func(s *proc.Self) {
 		server, peer := net.Pipe()
 		defer peer.Close()
-		sock := gentcp.Start(n, server, s.PID(), gentcp.Options{})
+		sock := gentcp.Start(server, s.PID(), gentcp.Options{Node: n})
 		written := make(chan string, 2)
 		go func() {
 			for _, w := range []string{"one", "two"} {

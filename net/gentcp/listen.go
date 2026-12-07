@@ -130,7 +130,9 @@ func (l *ListenSocket) took(a accepted, owner *proc.Self) (Socket, error) {
 	if a.err != nil {
 		return Socket{}, a.err
 	}
-	return Start(owner.Node(), a.conn, owner.PID(), l.opts), nil
+	opts := l.opts
+	opts.Node = owner.Node()
+	return Start(a.conn, owner.PID(), opts), nil
 }
 
 // accept accepts one connection, and holds it until an Accept takes it or

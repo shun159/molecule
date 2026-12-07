@@ -105,7 +105,9 @@ func NewListener[S any](spec Spec, b Behaviour[S]) *Listener {
 		if err != nil {
 			return pid, err
 		}
-		parent.Send(pid, attached{gentcp.Start(parent.Node(), conn, pid, opts)})
+		on := opts
+		on.Node = parent.Node()
+		parent.Send(pid, attached{gentcp.Start(conn, pid, on)})
 		return pid, nil
 	})
 }
@@ -157,13 +159,14 @@ func activeN(spec Spec) int {
 	return spec.ActiveN
 }
 
-// Start starts a listener running b on its own.
-func Start[S any](ctx context.Context, n *proc.Node, spec Spec, b Behaviour[S]) (*Listener, error) {
-	return start(ctx, n, NewListener(spec, b))
+// Start starts a listener running b on its own, on the node of the
+// program or the one actor.OnNode gives.
+func Start[S any](ctx context.Context, spec Spec, b Behaviour[S], opts ...actor.Option) (*Listener, error) {
+	return start(ctx, NewListener(spec, b), opts)
 }
 
-func start(ctx context.Context, n *proc.Node, l *Listener) (*Listener, error) {
-	sup, err := supervisor.Start(ctx, l.supervisorSpec(), actor.OnNode(n))
+func start(ctx context.Context, l *Listener, opts []actor.Option) (*Listener, error) {
+	sup, err := supervisor.Start(ctx, l.supervisorSpec(), opts...)
 	if err != nil {
 		return nil, err
 	}

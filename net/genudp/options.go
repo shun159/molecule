@@ -1,6 +1,9 @@
 package genudp
 
-import "github.com/shun159/molecule/net/internal/dgram"
+import (
+	"github.com/shun159/molecule/net/internal/dgram"
+	"github.com/shun159/molecule/proc"
+)
 
 // maxPacketSize is the largest UDP payload, the default bound on a
 // datagram received.
@@ -15,6 +18,17 @@ type Options struct {
 	// PacketSize, if positive, bounds the size of a datagram received; a
 	// larger one is dropped.
 	PacketSize int
+	// Node is the node the socket process runs on, proc.Default if nil.
+	// A socket that an owner opens is on the node of the owner.
+	Node *proc.Node
+}
+
+// node returns the node the socket process runs on.
+func (o Options) node() *proc.Node {
+	if o.Node != nil {
+		return o.Node
+	}
+	return proc.Default()
 }
 
 func (o Options) packetSize() int {

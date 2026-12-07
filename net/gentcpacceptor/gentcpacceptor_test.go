@@ -44,7 +44,7 @@ func start[S any](t *testing.T, spec gentcpacceptor.Spec, b gentcpacceptor.Behav
 	t.Helper()
 	n := proc.NewNode("")
 	spec.Addr = "127.0.0.1:0"
-	l, err := gentcpacceptor.Start(context.Background(), n, spec, b)
+	l, err := gentcpacceptor.Start(context.Background(), spec, b, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestMaxConns(t *testing.T) {
 
 func TestStop(t *testing.T) {
 	n := proc.NewNode("")
-	l, err := gentcpacceptor.Start(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, lineHandler{})
+	l, err := gentcpacceptor.Start(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, lineHandler{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestSocketAddrs(t *testing.T) {
 func TestConnectionResetNotReported(t *testing.T) {
 	rec, logger := testlog.New()
 	n := proc.NewNode("", proc.WithLogger(logger))
-	l, err := gentcpacceptor.Start(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, lineHandler{})
+	l, err := gentcpacceptor.Start(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, lineHandler{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
