@@ -63,12 +63,12 @@ func BenchmarkThroughput(b *testing.B) {
 			ctx := context.Background()
 			done := n.Alias()
 			defer done.Release()
-			src, err := stage.Start(ctx, n, stage.Produce(numbers{Limit: b.N}))
+			src, err := stage.Start(ctx, stage.Produce(numbers{Limit: b.N}), actor.OnNode(n))
 			if err != nil {
 				b.Fatal(err)
 			}
 			b.ResetTimer()
-			if _, err := stage.Start(ctx, n, stage.Consume(summer{From: src, Max: maxDemand, Done: actor.From{Tag: done.Ref}})); err != nil {
+			if _, err := stage.Start(ctx, stage.Consume(summer{From: src, Max: maxDemand, Done: actor.From{Tag: done.Ref}}), actor.OnNode(n)); err != nil {
 				b.Fatal(err)
 			}
 			if sum := (<-done.C).Msg.(int); sum != b.N*(b.N-1)/2 {
@@ -121,13 +121,13 @@ func BenchmarkPull(b *testing.B) {
 			b.ReportAllocs()
 			n := proc.NewNode("")
 			ctx := context.Background()
-			src, err := stage.Start(ctx, n, stage.Produce(numbers{Limit: b.N}))
+			src, err := stage.Start(ctx, stage.Produce(numbers{Limit: b.N}), actor.OnNode(n))
 			if err != nil {
 				b.Fatal(err)
 			}
 			b.ResetTimer()
 			sum := 0
-			for v, err := range stage.Pull[int](ctx, n, stage.Subscribe{To: src, Max: maxDemand}) {
+			for v, err := range stage.Pull[int](ctx, stage.Subscribe{To: src, Max: maxDemand}, actor.OnNode(n)) {
 				if err != nil {
 					b.Fatal(err)
 				}

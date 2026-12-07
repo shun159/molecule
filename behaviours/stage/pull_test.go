@@ -15,7 +15,7 @@ import (
 func pulled(t *testing.T, ctx context.Context, n *proc.Node, sub stage.Subscribe) ([]int, error) {
 	t.Helper()
 	var got []int
-	for v, err := range stage.Pull[int](ctx, n, sub) {
+	for v, err := range stage.Pull[int](ctx, sub, actor.OnNode(n)) {
 		if err != nil {
 			return got, err
 		}
@@ -29,7 +29,7 @@ func TestPull(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 1000, Over: 3, Done: true}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 1000, Over: 3, Done: true}), actor.OnNode(n))
 	got, err := pulled(t, ctx, n, stage.Subscribe{To: src, Max: 64})
 	if err != nil || !slices.Equal(got, upTo(1000)) {
 		t.Fatalf("%d events, %v", len(got), err)
@@ -42,11 +42,11 @@ func TestPullBreak(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 1 << 30, Alone: true}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 1 << 30, Alone: true}), actor.OnNode(n))
 	watch, stop := n.Watch(ctx, src)
 	defer stop()
 	taken := 0
-	for v, err := range stage.Pull[int](ctx, n, stage.Subscribe{To: src, Max: 10}) {
+	for v, err := range stage.Pull[int](ctx, stage.Subscribe{To: src, Max: 10}, actor.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +71,7 @@ func TestPullEnds(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 5}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 5}), actor.OnNode(n))
 	go func() {
 		time.Sleep(50 * time.Millisecond)
 		n.Send(src, actor.Do(actor.Stop{Reason: errBoom}))
@@ -88,7 +88,7 @@ func TestPullEnds(t *testing.T) {
 // TestPullContext has the context done while the range waits.
 func TestPullContext(t *testing.T) {
 	n := proc.NewNode("")
-	src, _ := stage.Start(context.Background(), n, stage.Produce(counter{})) // never emits
+	src, _ := stage.Start(context.Background(), stage.Produce(counter{}), actor.OnNode(n)) // never emits
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	if _, err := pulled(t, ctx, n, stage.Subscribe{To: src}); !errors.Is(err, context.DeadlineExceeded) {
@@ -101,7 +101,7 @@ func TestDistPull(t *testing.T) {
 	nodes, _ := cluster(t, "a@pull", "b@pull")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, _ := stage.Start(ctx, nodes[0], stage.Produce(counter{Limit: 5000, Done: true}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 5000, Done: true}), actor.OnNode(nodes[0]))
 	got, err := pulled(t, ctx, nodes[1], stage.Subscribe{To: src, Max: 500})
 	if err != nil || !slices.Equal(got, upTo(5000)) {
 		t.Fatalf("%d events, %v", len(got), err)
@@ -116,11 +116,11 @@ func TestPullAll(t *testing.T) {
 	defer cancel()
 	var subs []stage.Subscribe
 	for _, limit := range []int{100, 300, 7} {
-		src, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: limit, Done: true}))
+		src, _ := stage.Start(ctx, stage.Produce(counter{Limit: limit, Done: true}), actor.OnNode(n))
 		subs = append(subs, stage.Subscribe{To: src, Max: 16})
 	}
 	var got []int
-	for v, err := range stage.PullAll[int](ctx, n, subs...) {
+	for v, err := range stage.PullAll[int](ctx, subs, actor.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -132,7 +132,7 @@ func TestPullAll(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("%d events", len(got))
 	}
-	for range stage.PullAll[int](ctx, n) {
+	for range stage.PullAll[int](ctx, nil, actor.OnNode(n)) {
 		t.Fatal("an event of no producer")
 	}
 }
@@ -143,23 +143,23 @@ func TestPullAllEnds(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	ok, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 1 << 20, Alone: true}))
-	bad, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 5}))
+	ok, _ := stage.Start(ctx, stage.Produce(counter{Limit: 1 << 20, Alone: true}), actor.OnNode(n))
+	bad, _ := stage.Start(ctx, stage.Produce(counter{Limit: 5}), actor.OnNode(n))
 	go func() {
 		time.Sleep(50 * time.Millisecond)
 		n.Send(bad, actor.Do(actor.Stop{Reason: errBoom}))
 	}()
 	var last error
-	for _, err := range stage.PullAll[int](ctx, n, stage.Subscribe{To: ok, Max: 10}, stage.Subscribe{To: bad}) {
+	for _, err := range stage.PullAll[int](ctx, []stage.Subscribe{{To: ok, Max: 10}, {To: bad}}, actor.OnNode(n)) {
 		last = err
 	}
 	if !errors.Is(last, errBoom) {
 		t.Fatalf("ended with %v", last)
 	}
 
-	a, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 1 << 20, Alone: true}))
-	b, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 1 << 20, Alone: true}))
-	for _, err := range stage.PullAll[int](ctx, n, stage.Subscribe{To: a, Max: 10}, stage.Subscribe{To: b, Max: 10}) {
+	a, _ := stage.Start(ctx, stage.Produce(counter{Limit: 1 << 20, Alone: true}), actor.OnNode(n))
+	b, _ := stage.Start(ctx, stage.Produce(counter{Limit: 1 << 20, Alone: true}), actor.OnNode(n))
+	for _, err := range stage.PullAll[int](ctx, []stage.Subscribe{{To: a, Max: 10}, {To: b, Max: 10}}, actor.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,8 +181,8 @@ func TestStartPull(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, _ := stage.Start(ctx, n, stage.Produce(counter{Limit: 3, Alone: true}))
-	p, err := stage.StartPull[int](ctx, n, stage.Subscribe{To: src})
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 3, Alone: true}), actor.OnNode(n))
+	p, err := stage.StartPull[int](ctx, []stage.Subscribe{{To: src}}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

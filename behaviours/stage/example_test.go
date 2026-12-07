@@ -87,12 +87,12 @@ func Example() {
 	ctx := context.Background()
 	text := "the quick brown fox\njumps over\nthe lazy dog\n"
 
-	src, err := stage.Start(ctx, n, stage.Produce(Lines{Scanner: bufio.NewScanner(strings.NewReader(text))}))
+	src, err := stage.Start(ctx, stage.Produce(Lines{Scanner: bufio.NewScanner(strings.NewReader(text))}), actor.OnNode(n))
 	if err != nil {
 		panic(err)
 	}
 	done := n.Alias()
-	_, err = stage.Start(ctx, n, stage.Consume(Words{From: src, Done: actor.From{Tag: done.Ref}}))
+	_, err = stage.Start(ctx, stage.Consume(Words{From: src, Done: actor.From{Tag: done.Ref}}), actor.OnNode(n))
 	if err != nil {
 		panic(err)
 	}

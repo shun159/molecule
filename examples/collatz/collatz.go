@@ -44,13 +44,14 @@ func Longest(s span) chain {
 // workers taking ranges of chunk numbers, on node. The stages are all
 // subscribed before the ranges start.
 func Run(ctx context.Context, node *proc.Node, n, chunk, workers int) (chain, error) {
-	src, err := stage.Start(ctx, node, stage.Produce(Ranges{N: n, Chunk: chunk}))
+	on := actor.OnNode(node)
+	src, err := stage.Start(ctx, stage.Produce(Ranges{N: n, Chunk: chunk}), on)
 	if err != nil {
 		return chain{}, err
 	}
 	var from []actor.Dest
 	for range workers {
-		w, err := stage.Start(ctx, node, stage.ProduceConsume(Worker{From: src}))
+		w, err := stage.Start(ctx, stage.ProduceConsume(Worker{From: src}), on)
 		if err != nil {
 			return chain{}, err
 		}
@@ -58,7 +59,7 @@ func Run(ctx context.Context, node *proc.Node, n, chunk, workers int) (chain, er
 	}
 	done := node.Alias()
 	defer done.Release()
-	best, err := stage.Start(ctx, node, stage.Consume(Best{From: from, Done: actor.From{Tag: done.Ref}}))
+	best, err := stage.Start(ctx, stage.Consume(Best{From: from, Done: actor.From{Tag: done.Ref}}), on)
 	if err != nil {
 		return chain{}, err
 	}

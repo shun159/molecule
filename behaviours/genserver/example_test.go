@@ -48,7 +48,7 @@ func Example() {
 	n := proc.NewNode("")
 	ctx := context.Background()
 
-	counter, err := genserver.Start(ctx, n, Counter{Initial: 10}, actor.WithName(actor.Local("counter")))
+	counter, err := genserver.Start(ctx, Counter{Initial: 10}, actor.WithName(actor.Local("counter")), actor.OnNode(n))
 	if err != nil {
 		panic(err)
 	}
@@ -94,7 +94,7 @@ func (b Barrier) HandleCall(waiting []genserver.From[string], _ Wait, from gense
 func Example_deferredReply() {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	barrier, _ := genserver.Start(ctx, n, Barrier{N: 3})
+	barrier, _ := genserver.Start(ctx, Barrier{N: 3}, actor.OnNode(n))
 
 	done := make(chan string)
 	for range 3 {

@@ -163,7 +163,7 @@ func Start[S any](ctx context.Context, n *proc.Node, spec Spec, b Behaviour[S]) 
 }
 
 func start(ctx context.Context, n *proc.Node, l *Listener) (*Listener, error) {
-	sup, err := supervisor.Start(ctx, n, l.supervisorSpec())
+	sup, err := supervisor.Start(ctx, l.supervisorSpec(), actor.OnNode(n))
 	if err != nil {
 		return nil, err
 	}

@@ -91,7 +91,7 @@ func TestAbandoned(t *testing.T) {
 // up drops it, never to be taken up.
 func TestAbandonedPostponed(t *testing.T) {
 	n := proc.NewNode("")
-	pid, err := genstatem.Start(context.Background(), n, worker{})
+	pid, err := genstatem.Start(context.Background(), worker{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

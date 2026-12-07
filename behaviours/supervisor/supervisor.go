@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/shun159/molecule/actor"
@@ -133,12 +134,13 @@ func StartLink(ctx context.Context, parent *proc.Self, spec Spec) (proc.PID, err
 }
 
 // Start starts a supervisor and its children, like StartLink but without
-// a link, e.g. for the top supervisor started from main.
-func Start(ctx context.Context, n *proc.Node, spec Spec) (proc.PID, error) {
+// a link, e.g. for the top supervisor started from main. Of opts, Name
+// is spec.Name's.
+func Start(ctx context.Context, spec Spec, opts ...actor.Option) (proc.PID, error) {
 	if err := validate(spec); err != nil {
 		return proc.PID{}, err
 	}
-	return gen.Start(ctx, n, static(spec), nil, nameOption(spec.Name)...)
+	return gen.Start(ctx, static(spec), nil, slices.Concat(opts, nameOption(spec.Name))...)
 }
 
 // Child returns the Starter of a supervisor, to nest it under another

@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/genserver"
 	"github.com/shun159/molecule/proc"
 )
@@ -51,7 +52,7 @@ func run(args []string, w io.Writer) error {
 
 	ctx := context.Background()
 	n := proc.NewNode("mailbox@localhost")
-	receiver, err := genserver.Start(ctx, n, Receiver{Expect: size * pass})
+	receiver, err := genserver.Start(ctx, Receiver{Expect: size * pass}, actor.OnNode(n))
 	if err != nil {
 		return err
 	}

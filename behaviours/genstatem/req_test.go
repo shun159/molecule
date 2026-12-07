@@ -39,7 +39,7 @@ func (door) HandleEvent(st string, d struct{}, ev genstatem.Event) (string, stru
 func TestRefCallMachine(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	pid, err := genstatem.Start(ctx, n, door{})
+	pid, err := genstatem.Start(ctx, door{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

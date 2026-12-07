@@ -15,7 +15,7 @@ import (
 
 func (w *world) startDynamic(spec supervisor.DynamicSpec) proc.PID {
 	w.t.Helper()
-	pid, err := supervisor.StartDynamic(context.Background(), w.n, spec)
+	pid, err := supervisor.StartDynamic(context.Background(), spec, actor.OnNode(w.n))
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -251,7 +251,7 @@ func TestDynamicName(t *testing.T) {
 		}
 		w.expect(started{"a"})
 		var already *actor.AlreadyStartedError
-		if _, err := supervisor.StartDynamic(context.Background(), w.n, supervisor.DynamicSpec{Name: name}); !errors.As(err, &already) {
+		if _, err := supervisor.StartDynamic(context.Background(), supervisor.DynamicSpec{Name: name}, actor.OnNode(w.n)); !errors.As(err, &already) {
 			t.Errorf("second StartDynamic = %v", err)
 		}
 	})

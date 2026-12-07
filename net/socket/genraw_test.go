@@ -192,7 +192,7 @@ func TestEffects(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
 	inProc(t, n, func(s *proc.Self) {
-		srv, err := genserver.Start(ctx, n, echo{to: s.PID()})
+		srv, err := genserver.Start(ctx, echo{to: s.PID()}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}

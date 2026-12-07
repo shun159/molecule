@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/supervisor"
 	"github.com/shun159/molecule/proc"
 )
@@ -23,7 +24,7 @@ func BenchmarkStartChild(b *testing.B) {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
 			node := proc.NewNode("")
 			ctx := context.Background()
-			sup, err := supervisor.StartDynamic(ctx, node, supervisor.DynamicSpec{})
+			sup, err := supervisor.StartDynamic(ctx, supervisor.DynamicSpec{}, actor.OnNode(node))
 			if err != nil {
 				b.Fatal(err)
 			}

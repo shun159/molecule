@@ -73,7 +73,7 @@ func TestCounterPure(t *testing.T) {
 func TestCounterRunning(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		n := proc.NewNode("")
-		pid, err := gen.Start(context.Background(), n, counter{}, 10)
+		pid, err := gen.Start(context.Background(), counter{}, 10, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -215,7 +215,7 @@ func inWorld(t *testing.T, f func(w *world)) {
 
 func (w *world) start(effs ...actor.Effect) proc.PID {
 	w.t.Helper()
-	pid, err := gen.Start(context.Background(), w.n, puppet{}, pargs{observer: w.observer, effs: effs})
+	pid, err := gen.Start(context.Background(), puppet{}, pargs{observer: w.observer, effs: effs}, actor.OnNode(w.n))
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -272,17 +272,17 @@ func waitForever(s *proc.Self) error {
 func TestInitFailure(t *testing.T) {
 	errInit := errors.New("init failed")
 	inWorld(t, func(w *world) {
-		if _, err := gen.Start(context.Background(), w.n, puppet{}, pargs{err: errInit}); err != errInit {
+		if _, err := gen.Start(context.Background(), puppet{}, pargs{err: errInit}, actor.OnNode(w.n)); err != errInit {
 			t.Errorf("Start = %v, want %v", err, errInit)
 		}
-		if _, err := gen.Start(context.Background(), w.n, puppet{}, pargs{err: actor.ErrIgnore}); err != actor.ErrIgnore {
+		if _, err := gen.Start(context.Background(), puppet{}, pargs{err: actor.ErrIgnore}, actor.OnNode(w.n)); err != actor.ErrIgnore {
 			t.Errorf("Start = %v, want ignore", err)
 		}
 		var pe *proc.PanicError
-		if _, err := gen.Start(context.Background(), w.n, puppet{}, pargs{panic: true}); !errors.As(err, &pe) {
+		if _, err := gen.Start(context.Background(), puppet{}, pargs{panic: true}, actor.OnNode(w.n)); !errors.As(err, &pe) {
 			t.Errorf("Start = %v, want a panic", err)
 		}
-		if _, err := gen.Start(context.Background(), w.n, puppet{}, pargs{effs: actor.Do(actor.Stop{Reason: errBoom})}); err != errBoom {
+		if _, err := gen.Start(context.Background(), puppet{}, pargs{effs: actor.Do(actor.Stop{Reason: errBoom})}, actor.OnNode(w.n)); err != errBoom {
 			t.Errorf("Start with Stop in Init = %v", err)
 		}
 	})
@@ -309,7 +309,7 @@ func TestIgnoreDoesNotKillCaller(t *testing.T) {
 func TestStartWithName(t *testing.T) {
 	inWorld(t, func(w *world) {
 		name := actor.Local("srv")
-		pid, err := gen.Start(context.Background(), w.n, puppet{}, pargs{observer: w.observer}, actor.WithName(name))
+		pid, err := gen.Start(context.Background(), puppet{}, pargs{observer: w.observer}, actor.WithName(name), actor.OnNode(w.n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -322,7 +322,7 @@ func TestStartWithName(t *testing.T) {
 			t.Errorf("get via name = %v", v)
 		}
 
-		_, err = gen.Start(context.Background(), w.n, puppet{}, pargs{}, actor.WithName(name))
+		_, err = gen.Start(context.Background(), puppet{}, pargs{}, actor.WithName(name), actor.OnNode(w.n))
 		var already *actor.AlreadyStartedError
 		if !errors.As(err, &already) || already.PID != pid {
 			t.Errorf("second Start = %v, want already started as %v", err, pid)
@@ -693,7 +693,7 @@ func TestTerminateReport(t *testing.T) {
 	n := proc.NewNode("", proc.WithLogger(logger))
 	ctx := context.Background()
 
-	pid, err := gen.Start(ctx, n, puppet{}, pargs{})
+	pid, err := gen.Start(ctx, puppet{}, pargs{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -717,7 +717,7 @@ func TestTerminateReport(t *testing.T) {
 	}
 
 	// A normal stop is not reported.
-	pid, _ = gen.Start(ctx, n, puppet{}, pargs{})
+	pid, _ = gen.Start(ctx, puppet{}, pargs{}, actor.OnNode(n))
 	down2, stop2 := n.Watch(ctx, pid)
 	defer stop2()
 	actor.Call(ctx, n, pid, do{actor.Do(actor.Stop{})})

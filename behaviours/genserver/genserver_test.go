@@ -92,7 +92,7 @@ func TestOptionalCallbacks(t *testing.T) {
 		observer, events := collector(n)
 		defer kill(n, observer)
 
-		e, err := genserver.Start(ctx, n, echo{observer})
+		e, err := genserver.Start(ctx, echo{observer}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -112,7 +112,7 @@ func TestOptionalCallbacks(t *testing.T) {
 		}
 
 		// Counter has neither: infos are dropped and it keeps running.
-		c, _ := genserver.Start(ctx, n, Counter{})
+		c, _ := genserver.Start(ctx, Counter{}, actor.OnNode(n))
 		defer kill(n, c.Dest().(proc.PID))
 		n.Send(c.Dest().(proc.PID), "info")
 		if v, err := c.Call(ctx, n, Get{}); v != 0 || err != nil {
@@ -127,7 +127,7 @@ func TestInfoDroppedWarns(t *testing.T) {
 	rec, logger := testlog.New()
 	n := proc.NewNode("", proc.WithLogger(logger))
 	ctx := context.Background()
-	c, err := genserver.Start(ctx, n, Counter{})
+	c, err := genserver.Start(ctx, Counter{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ func TestBadMessage(t *testing.T) {
 		},
 		func(d actor.Dest) { actor.SendCast(n, d, "not an Add") },
 	} {
-		c, _ := genserver.Start(ctx, n, Counter{})
+		c, _ := genserver.Start(ctx, Counter{}, actor.OnNode(n))
 		down, stop := n.Watch(ctx, c.Dest().(proc.PID))
 		send(c.Dest())
 		select {
@@ -232,8 +232,8 @@ func (relay) HandleInfo(s relayState, msg any) (relayState, []actor.Effect) {
 func TestCallEffect(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	counter, _ := genserver.Start(ctx, n, Counter{Initial: 42})
-	r, _ := genserver.Start(ctx, n, relay{counter})
+	counter, _ := genserver.Start(ctx, Counter{Initial: 42}, actor.OnNode(n))
+	r, _ := genserver.Start(ctx, relay{counter}, actor.OnNode(n))
 	if v, err := r.Call(ctx, n, Get{}); v != 42 || err != nil {
 		t.Errorf("relayed Get = %d, %v", v, err)
 	}
@@ -281,7 +281,7 @@ func (validator) HandleCast(s struct{}, _ struct{}) (struct{}, []actor.Effect) {
 func TestNilReply(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	v, _ := genserver.Start(ctx, n, validator{})
+	v, _ := genserver.Start(ctx, validator{}, actor.OnNode(n))
 	if rep, err := v.Call(ctx, n, 1); rep != nil || err != nil {
 		t.Errorf("Call(1) = %v, %v; want a nil reply", rep, err)
 	}
@@ -317,7 +317,7 @@ func (warmer) HandleCast(s warmState, _ struct{}) (warmState, []actor.Effect) { 
 func TestHandleContinue(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	w, err := genserver.Start(ctx, n, warmer{})
+	w, err := genserver.Start(ctx, warmer{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +370,7 @@ func TestRefStop(t *testing.T) {
 		rec <- msg
 		return err
 	})
-	e, err := genserver.Start(ctx, n, echo{observer})
+	e, err := genserver.Start(ctx, echo{observer}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +397,7 @@ func (castOnly) HandleCast(n int, by int) (int, []actor.Effect) { return n + by,
 func TestDefault(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	l, err := genserver.Start(ctx, n, logServer{})
+	l, err := genserver.Start(ctx, logServer{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,7 +411,7 @@ func TestDefault(t *testing.T) {
 		t.Error("call answered")
 	}
 
-	c, err := genserver.Start(ctx, n, castOnly{})
+	c, err := genserver.Start(ctx, castOnly{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,7 +436,7 @@ func (tally) HandleCast(n int, by int) (int, []actor.Effect) { return n + by, ni
 func TestSendRequest(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	ref, err := genserver.Start(ctx, n, tally{})
+	ref, err := genserver.Start(ctx, tally{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -463,7 +463,7 @@ func TestFormatStatus(t *testing.T) {
 	rec, logger := testlog.New()
 	n := proc.NewNode("", proc.WithLogger(logger))
 	ctx := context.Background()
-	ref, err := genserver.Start(ctx, n, vault{})
+	ref, err := genserver.Start(ctx, vault{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -502,7 +502,7 @@ func TestClocked(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	c, err := genserver.Start(ctx, n, clocked{})
+	c, err := genserver.Start(ctx, clocked{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -530,7 +530,7 @@ func TestMaxMessages(t *testing.T) {
 		_, logger := testlog.New()
 		n := proc.NewNode("", proc.WithLogger(logger))
 		release := make(chan struct{})
-		r, err := genserver.Start(context.Background(), n, stuck{release: release}, actor.WithMaxMessages(2))
+		r, err := genserver.Start(context.Background(), stuck{release: release}, actor.WithMaxMessages(2), actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}

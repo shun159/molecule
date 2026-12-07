@@ -67,12 +67,12 @@ func (Counter) HandleCast(n int, a Add) (int, []actor.Effect) {
 
 func main() {
 	ctx := context.Background()
-	node := proc.NewNode("")
-	started, err := genserver.Start(ctx, node, Counter{})
+	started, err := genserver.Start(ctx, Counter{})
 	if err != nil {
 		log.Fatal(err)
 	}
 	counter := actor.NewRef[Counter](started.Dest())
+	node := proc.Default() // the caller, outside the processes
 	counter.Cast(node, Add{2})
 	counter.Cast(node, Add{3})
 	n, _ := counter.Call(ctx, node, Get{})     // an int

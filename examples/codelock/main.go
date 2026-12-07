@@ -39,7 +39,7 @@ func run(w io.Writer, openTime time.Duration) error {
 	ctx := context.Background()
 	n := proc.NewNode("codelock@localhost")
 	display := startDisplay(n, w)
-	pid, err := genstatem.Start(ctx, n, CodeLock{Code: []int{1, 2, 3}, OpenTime: openTime, Display: display})
+	pid, err := genstatem.Start(ctx, CodeLock{Code: []int{1, 2, 3}, OpenTime: openTime, Display: display}, actor.OnNode(n))
 	if err != nil {
 		return err
 	}

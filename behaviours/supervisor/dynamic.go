@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/shun159/molecule/actor"
@@ -40,9 +41,9 @@ func StartDynamicLink(ctx context.Context, parent *proc.Self, spec DynamicSpec) 
 }
 
 // StartDynamic starts a dynamic supervisor, like StartDynamicLink but
-// without a link.
-func StartDynamic(ctx context.Context, n *proc.Node, spec DynamicSpec) (proc.PID, error) {
-	return gen.Start(ctx, n, dynamicOf(spec), nil, nameOption(spec.Name)...)
+// without a link. Of opts, Name is spec.Name's.
+func StartDynamic(ctx context.Context, spec DynamicSpec, opts ...actor.Option) (proc.PID, error) {
+	return gen.Start(ctx, dynamicOf(spec), nil, slices.Concat(opts, nameOption(spec.Name))...)
 }
 
 // DynamicChild returns the Starter of a dynamic supervisor, to nest it

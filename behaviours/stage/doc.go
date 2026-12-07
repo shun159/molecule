@@ -8,9 +8,9 @@
 // one to start by [Produce], [ProduceConsume] or [Consume], and started
 // with [Start], [StartLink] or as a [Child]:
 //
-//	src, _ := stage.Start(ctx, n, stage.Produce(Lines{R: r}))
-//	words, _ := stage.Start(ctx, n, stage.ProduceConsume(Split{From: src}))
-//	stage.Start(ctx, n, stage.Consume(Count{From: words}))
+//	src, _ := stage.Start(ctx, stage.Produce(Lines{R: r}))
+//	words, _ := stage.Start(ctx, stage.ProduceConsume(Split{From: src}))
+//	stage.Start(ctx, stage.Consume(Count{From: words}))
 //
 // # Callbacks
 //
@@ -75,7 +75,7 @@
 // [Pull] has code outside the processes range over the events of a
 // stage, as over a Go iterator, asking for them as the range goes:
 //
-//	for lease, err := range stage.Pull[Lease](ctx, node, stage.Subscribe{To: ranger}) {
+//	for lease, err := range stage.Pull[Lease](ctx, stage.Subscribe{To: ranger}) {
 //
 // A producer [Ephemeral], serving a request, stops once the range is
 // broken off, or done.

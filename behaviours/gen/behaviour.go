@@ -45,21 +45,14 @@ func labelOf(b any) string {
 // Init has run, like gen:start_link. See proc.Self.StartLink for how
 // failures and ctx are handled.
 func StartLink[S any](ctx context.Context, parent *proc.Self, b Behaviour[S], args any, opts ...actor.Option) (proc.PID, error) {
-	o := newOptions(opts)
+	o := actor.StartOptionsOf(opts)
 	return parent.StartLink(ctx, func(s *proc.Self) error { return run(s, b, args, o) })
 }
 
 // Start starts b in a new process and waits until Init has run, like
-// gen:start. It may be called from outside any process.
-func Start[S any](ctx context.Context, n *proc.Node, b Behaviour[S], args any, opts ...actor.Option) (proc.PID, error) {
-	o := newOptions(opts)
-	return n.Start(ctx, func(s *proc.Self) error { return run(s, b, args, o) })
-}
-
-func newOptions(opts []actor.Option) actor.StartOptions {
-	var o actor.StartOptions
-	for _, opt := range opts {
-		opt(&o)
-	}
-	return o
+// gen:start, on the node of the program or the one actor.OnNode gives.
+// It may be called from outside any process.
+func Start[S any](ctx context.Context, b Behaviour[S], args any, opts ...actor.Option) (proc.PID, error) {
+	o := actor.StartOptionsOf(opts)
+	return o.OnNode().Start(ctx, func(s *proc.Self) error { return run(s, b, args, o) })
 }

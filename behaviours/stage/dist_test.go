@@ -54,13 +54,13 @@ func TestDist(t *testing.T) {
 	defer cancel()
 
 	const limit = 10000
-	src, err := stage.Start(ctx, a, stage.Produce(numbers{Limit: limit}))
+	src, err := stage.Start(ctx, stage.Produce(numbers{Limit: limit}), actor.OnNode(a))
 	if err != nil {
 		t.Fatal(err)
 	}
 	done := b.Alias()
 	defer done.Release()
-	if _, err := stage.Start(ctx, b, stage.Consume(summer{From: src, Max: 100, Done: actor.From{Tag: done.Ref}})); err != nil {
+	if _, err := stage.Start(ctx, stage.Consume(summer{From: src, Max: 100, Done: actor.From{Tag: done.Ref}}), actor.OnNode(b)); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -94,11 +94,11 @@ func TestDistCancelled(t *testing.T) {
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
 	part := stage.Partition[int]{Partitions: 1, Hash: mod(1)}
-	src, _ := stage.Start(ctx, a, stage.Produce(counter{Limit: 100, Dispatch: part}))
-	if _, err := stage.Start(ctx, a, stage.Consume(sink{From: src})); err != nil {
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 100, Dispatch: part}), actor.OnNode(a))
+	if _, err := stage.Start(ctx, stage.Consume(sink{From: src}), actor.OnNode(a)); err != nil {
 		t.Fatal(err)
 	}
-	late, _ := stage.Start(ctx, b, stage.Consume(sink{From: src}))
+	late, _ := stage.Start(ctx, stage.Consume(sink{From: src}), actor.OnNode(b))
 	if reason := watchExit(t, b, late); !errors.Is(reason, stage.ErrPartitionTaken) {
 		t.Fatalf("exited with %v", reason)
 	}
@@ -111,12 +111,12 @@ func TestDistCancel(t *testing.T) {
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
 	part := stage.Partition[int]{Partitions: 1, Hash: mod(1)}
-	src, _ := stage.Start(ctx, a, stage.Produce(counter{Limit: 100, Done: true, Dispatch: part}))
-	first, _ := stage.Start(ctx, b, stage.Consume(sink{From: src, Max: 10}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 100, Done: true, Dispatch: part}), actor.OnNode(a))
+	first, _ := stage.Start(ctx, stage.Consume(sink{From: src, Max: 10}), actor.OnNode(b))
 	b.Send(first, actor.Do(stage.Cancel{Tag: "src", Reason: errBoom}))
 
 	for range 100 { // until the producer has the cancel
-		next, _ := stage.Start(ctx, b, stage.Consume(sink{From: src, Max: 10}))
+		next, _ := stage.Start(ctx, stage.Consume(sink{From: src, Max: 10}), actor.OnNode(b))
 		reason := watchExit(t, b, next)
 		if errors.Is(reason, proc.Normal) {
 			return // took the partition, and the rest, the producer done
@@ -134,8 +134,8 @@ func TestDistNodeDown(t *testing.T) {
 	nodes, dists := cluster(t, "a@stage", "b@stage")
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
-	src, _ := stage.Start(ctx, a, stage.Produce(counter{Limit: 100}))
-	dst, _ := stage.Start(ctx, b, stage.Consume(sink{From: src}))
+	src, _ := stage.Start(ctx, stage.Produce(counter{Limit: 100}), actor.OnNode(a))
+	dst, _ := stage.Start(ctx, stage.Consume(sink{From: src}), actor.OnNode(b))
 	time.Sleep(50 * time.Millisecond)
 	dists[1].Disconnect("a@stage")
 	if reason := watchExit(t, b, dst); !errors.Is(reason, proc.NoConnection) {
@@ -154,12 +154,12 @@ func BenchmarkDistThroughput(b *testing.B) {
 			ctx := context.Background()
 			done := nodes[1].Alias()
 			defer done.Release()
-			src, err := stage.Start(ctx, nodes[0], stage.Produce(numbers{Limit: b.N}))
+			src, err := stage.Start(ctx, stage.Produce(numbers{Limit: b.N}), actor.OnNode(nodes[0]))
 			if err != nil {
 				b.Fatal(err)
 			}
 			b.ResetTimer()
-			if _, err := stage.Start(ctx, nodes[1], stage.Consume(summer{From: src, Max: maxDemand, Done: actor.From{Tag: done.Ref}})); err != nil {
+			if _, err := stage.Start(ctx, stage.Consume(summer{From: src, Max: maxDemand, Done: actor.From{Tag: done.Ref}}), actor.OnNode(nodes[1])); err != nil {
 				b.Fatal(err)
 			}
 			if sum := (<-done.C).Msg.(int); sum != b.N*(b.N-1)/2 {
@@ -176,7 +176,7 @@ func TestDistStats(t *testing.T) {
 	a, b := nodes[0], nodes[1]
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	src, err := stage.Start(ctx, a, stage.Produce(counter{Buf: stage.Buffer{Size: 10}}), actor.WithName(actor.Local("src")))
+	src, err := stage.Start(ctx, stage.Produce(counter{Buf: stage.Buffer{Size: 10}}), actor.WithName(actor.Local("src")), actor.OnNode(a))
 	if err != nil {
 		t.Fatal(err)
 	}

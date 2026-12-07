@@ -128,7 +128,7 @@ func TestPutIfEffect(t *testing.T) {
 	defer tab.Close()
 	n := proc.NewNode("")
 	ctx := context.Background()
-	srv, err := genserver.Start(ctx, n, casKeeper{tab})
+	srv, err := genserver.Start(ctx, casKeeper{tab}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

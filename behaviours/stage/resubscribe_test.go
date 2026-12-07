@@ -123,13 +123,13 @@ func TestDistResubscribe(t *testing.T) {
 	nodes, dists := cluster(t, "a@stage", "b@stage")
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
-	if _, err := stage.Start(ctx, a, stage.Produce(counter{Limit: 1 << 62}), actor.WithName(actor.Local("src"))); err != nil {
+	if _, err := stage.Start(ctx, stage.Produce(counter{Limit: 1 << 62}), actor.WithName(actor.Local("src")), actor.OnNode(a)); err != nil {
 		t.Fatal(err)
 	}
 	done := b.Alias()
 	defer done.Release()
 	src := actor.Remote{Node: "a@stage", Name: "src"}
-	if _, err := stage.Start(ctx, b, stage.Consume(back{From: src, Done: actor.From{Tag: done.Ref}})); err != nil {
+	if _, err := stage.Start(ctx, stage.Consume(back{From: src, Done: actor.From{Tag: done.Ref}}), actor.OnNode(b)); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(50 * time.Millisecond)

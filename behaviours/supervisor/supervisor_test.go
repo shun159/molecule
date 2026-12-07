@@ -115,7 +115,7 @@ func (w *world) worker(id string, restart supervisor.Restart) supervisor.ChildSp
 
 func (w *world) start(spec supervisor.Spec) proc.PID {
 	w.t.Helper()
-	pid, err := supervisor.Start(context.Background(), w.n, spec)
+	pid, err := supervisor.Start(context.Background(), spec, actor.OnNode(w.n))
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -346,11 +346,11 @@ func TestStartFailure(t *testing.T) {
 	inWorld(t, func(w *world) {
 		var fail atomic.Int32
 		fail.Store(1)
-		_, err := supervisor.Start(context.Background(), w.n, supervisor.Spec{Children: []supervisor.ChildSpec{
+		_, err := supervisor.Start(context.Background(), supervisor.Spec{Children: []supervisor.ChildSpec{
 			w.worker("a", supervisor.Permanent),
 			{ID: "b", Start: genserver.Child(worker{id: "b", observer: w.observer, failInit: &fail})},
 			w.worker("c", supervisor.Permanent),
-		}})
+		}}, actor.OnNode(w.n))
 		var se *supervisor.StartError
 		if !errors.As(err, &se) || se.ID != "b" || !errors.Is(err, errInit) || !errors.Is(err, proc.Shutdown) {
 			t.Errorf("Start = %v", err)
@@ -574,7 +574,7 @@ func TestSpecErrors(t *testing.T) {
 			{Children: []supervisor.ChildSpec{{Start: supervisor.StartFunc(stubborn)}}},
 			{Strategy: 42},
 		} {
-			if _, err := supervisor.Start(context.Background(), w.n, spec); err == nil {
+			if _, err := supervisor.Start(context.Background(), spec, actor.OnNode(w.n)); err == nil {
 				t.Errorf("Start(%+v) succeeded", spec)
 			}
 		}
@@ -592,7 +592,7 @@ func TestName(t *testing.T) {
 		if _, err := supervisor.WhichChildren(context.Background(), w.n, name); err != nil {
 			t.Errorf("WhichChildren by name: %v", err)
 		}
-		_, err := supervisor.Start(context.Background(), w.n, supervisor.Spec{Name: name})
+		_, err := supervisor.Start(context.Background(), supervisor.Spec{Name: name}, actor.OnNode(w.n))
 		var already *actor.AlreadyStartedError
 		if !errors.As(err, &already) || already.PID != sup {
 			t.Errorf("second Start = %v", err)

@@ -28,7 +28,7 @@ type wiring struct {
 // stage.Demand if nil.
 func layerOf[S, T any](f Flow[S, T], out stage.Dispatcher) layer {
 	return layer{stages: f.stages, partitioned: out != nil, start: func(ctx context.Context, n *proc.Node, w wiring) (proc.PID, error) {
-		return stage.Start(ctx, n, stage.ProduceConsume(worker[S, T]{wiring: w, out: out, xf: f.xf, red: f.red}))
+		return stage.Start(ctx, stage.ProduceConsume(worker[S, T]{wiring: w, out: out, xf: f.xf, red: f.red}), actor.OnNode(n))
 	}}
 }
 

@@ -20,8 +20,8 @@ type Stage[S any] interface {
 
 // Start starts st in a new process. It may be called from outside any
 // process.
-func Start[S any](ctx context.Context, n *proc.Node, st Stage[S], opts ...actor.Option) (proc.PID, error) {
-	return gen.Start(ctx, n, st, nil, opts...)
+func Start[S any](ctx context.Context, st Stage[S], opts ...actor.Option) (proc.PID, error) {
+	return gen.Start(ctx, st, nil, opts...)
 }
 
 // StartLink starts st in a new process linked to parent.

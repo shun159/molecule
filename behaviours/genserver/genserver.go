@@ -161,8 +161,8 @@ func (r Ref[Req, Rep, Cast]) CastEffect(msg Cast) actor.Effect {
 
 // Start starts b in a new process, like gen_server:start. It may be called
 // from outside any process.
-func Start[S, Req, Rep, Cast any](ctx context.Context, n *proc.Node, b Behaviour[S, Req, Rep, Cast], opts ...actor.Option) (Ref[Req, Rep, Cast], error) {
-	pid, err := gen.Start(ctx, n, adapter[S, Req, Rep, Cast]{b}, nil, opts...)
+func Start[S, Req, Rep, Cast any](ctx context.Context, b Behaviour[S, Req, Rep, Cast], opts ...actor.Option) (Ref[Req, Rep, Cast], error) {
+	pid, err := gen.Start(ctx, adapter[S, Req, Rep, Cast]{b}, nil, opts...)
 	return NewRef[Req, Rep, Cast](pid), err
 }
 
