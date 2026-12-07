@@ -7,7 +7,8 @@ import (
 	"sync/atomic"
 )
 
-// DefaultNodeName is used when NewNode is given an empty name.
+// DefaultNodeName is the name of Default, and of a node NewNode is given
+// an empty name for.
 const DefaultNodeName = "nonode@nohost"
 
 // Node is a runtime instance that owns a set of local processes, the
@@ -46,6 +47,15 @@ func NewNode(name string, opts ...Option) *Node {
 	}
 	return n
 }
+
+// Default returns the node of a program that needs no other: named
+// DefaultNodeName, made at its first use, and the same one for the life of
+// the program, as the node of an Erlang system not distributed. A program
+// that distributes its node, or sets its logger or events, makes its own
+// with NewNode.
+func Default() *Node { return defaultNode() }
+
+var defaultNode = sync.OnceValue(func() *Node { return NewNode(DefaultNodeName) })
 
 // Name returns the node name.
 func (n *Node) Name() string { return n.name }
