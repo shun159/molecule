@@ -62,6 +62,14 @@ func Default() *Node { return programNode.get() }
 // program is already made.
 func Init(name string, opts ...Option) error { return programNode.init(name, opts) }
 
+// Spawn starts fn in a new process on the node of the program, like
+// spawn/1; see Node.Spawn.
+func Spawn(fn func(*Self) error) PID { return Default().Spawn(fn) }
+
+// Send sends msg to to from the node of the program, like !; see
+// Node.Send.
+func Send(to PID, msg any) { Default().Send(to, msg) }
+
 // ErrInitialized is returned by Init once the node of the program is made.
 var ErrInitialized = errors.New("proc: the node of the program is already made")
 

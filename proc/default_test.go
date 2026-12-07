@@ -19,12 +19,15 @@ func TestDefault(t *testing.T) {
 	}
 
 	got := make(chan any, 1)
-	pid := n.Spawn(func(s *Self) error {
+	pid := Spawn(func(s *Self) error {
 		msg, err := s.Receive(context.Background())
 		got <- msg
 		return err
 	})
-	n.Send(pid, "hello")
+	if pid.Node() != DefaultNodeName {
+		t.Fatalf("spawned on %s, want %s", pid.Node(), DefaultNodeName)
+	}
+	Send(pid, "hello")
 	if msg := <-got; msg != "hello" {
 		t.Fatalf("received %v, want hello", msg)
 	}
