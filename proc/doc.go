@@ -9,6 +9,8 @@
 // may live in one program. A node reaches the processes of other nodes
 // once distributed, see [Node.Distribute] and the package dist: sending,
 // links, monitors and aliases then work across nodes as within one.
+// A program runs on its node, [Default], named by [Init] at the start of
+// main, or nonode@nohost without it.
 //
 // A process runs a function in a goroutine of its own:
 //

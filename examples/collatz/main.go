@@ -31,7 +31,7 @@ func main() {
 	compare := flag.Bool("compare", false, "time a loop on one core as well")
 	flag.Parse()
 
-	node := proc.NewNode("")
+	node := proc.Default()
 	start := time.Now()
 	best, err := Run(context.Background(), node, *n, *chunk, *workers)
 	if err != nil {
