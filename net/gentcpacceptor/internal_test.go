@@ -174,7 +174,7 @@ func TestStartHandlerFull(t *testing.T) {
 	n := proc.NewNode("")
 	sh := &shared{}
 	for range 3 {
-		sup, err := supervisor.StartDynamic(ctx, n, supervisor.DynamicSpec{MaxChildren: 1})
+		sup, err := supervisor.StartDynamic(ctx, supervisor.DynamicSpec{MaxChildren: 1}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}

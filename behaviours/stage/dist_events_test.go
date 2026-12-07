@@ -52,13 +52,13 @@ func across[T any](t *testing.T, events []T) []T {
 	t.Helper()
 	nodes, _ := cluster(t, "a@events", "b@events")
 	ctx := context.Background()
-	src, err := stage.Start(ctx, nodes[0], stage.Produce(listed[T]{Events: events}))
+	src, err := stage.Start(ctx, stage.Produce(listed[T]{Events: events}), actor.OnNode(nodes[0]))
 	if err != nil {
 		t.Fatal(err)
 	}
 	done := nodes[1].Alias()
 	defer done.Release()
-	if _, err := stage.Start(ctx, nodes[1], stage.Consume(gather[T]{From: src, Done: actor.From{Tag: done.Ref}})); err != nil {
+	if _, err := stage.Start(ctx, stage.Consume(gather[T]{From: src, Done: actor.From{Tag: done.Ref}}), actor.OnNode(nodes[1])); err != nil {
 		t.Fatal(err)
 	}
 	select {

@@ -139,7 +139,7 @@ func TestCall(t *testing.T) {
 	nodes, _ := cluster(t, "secret", "a@test", "b@test")
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
-	ref, err := genserver.Start(ctx, b, greeter{})
+	ref, err := genserver.Start(ctx, greeter{}, actor.OnNode(b))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +400,7 @@ func TestRemoteName(t *testing.T) {
 	nodes, _ := cluster(t, "secret", "a@test", "b@test")
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
-	if _, err := genserver.Start(ctx, b, counter{}, actor.WithName(actor.Local("counter"))); err != nil {
+	if _, err := genserver.Start(ctx, counter{}, actor.WithName(actor.Local("counter")), actor.OnNode(b)); err != nil {
 		t.Fatal(err)
 	}
 	remote := genserver.NewRef[string, int, int](actor.Remote{Node: "b@test", Name: "counter"})
@@ -442,13 +442,13 @@ func TestRemoteNameEffects(t *testing.T) {
 	nodes, _ := cluster(t, "secret", "a@test", "b@test")
 	a, b := nodes[0], nodes[1]
 	ctx := context.Background()
-	c, err := genserver.Start(ctx, b, counter{}, actor.WithName(actor.Local("counter")))
+	c, err := genserver.Start(ctx, counter{}, actor.WithName(actor.Local("counter")), actor.OnNode(b))
 	if err != nil {
 		t.Fatal(err)
 	}
 	cpid, _ := c.Dest().WhereIs(b)
 	c.Cast(b, 7)
-	o, err := genserver.Start(ctx, a, observer{})
+	o, err := genserver.Start(ctx, observer{}, actor.OnNode(a))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +518,7 @@ func (oracle) HandleCast(n int, _ struct{}) (int, []actor.Effect) { return n, ni
 func TestUnknownRequest(t *testing.T) {
 	nodes, _ := cluster(t, "secret", "a@test", "b@test")
 	a, b := nodes[0], nodes[1]
-	if _, err := genserver.Start(context.Background(), b, oracle{}, actor.WithName(actor.Local("oracle"))); err != nil {
+	if _, err := genserver.Start(context.Background(), oracle{}, actor.WithName(actor.Local("oracle")), actor.OnNode(b)); err != nil {
 		t.Fatal(err)
 	}
 	ref := actor.NewRef[oracle](actor.Remote{Node: "b@test", Name: "oracle"})

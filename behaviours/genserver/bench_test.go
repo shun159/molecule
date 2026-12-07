@@ -61,7 +61,7 @@ func (c *mutexCounter) Get() int {
 
 func startCounter(b *testing.B) (*proc.Node, genserver.Ref[CounterReq, int, Add]) {
 	n := proc.NewNode("")
-	c, err := genserver.Start(context.Background(), n, Counter{})
+	c, err := genserver.Start(context.Background(), Counter{}, actor.OnNode(n))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -191,7 +191,7 @@ func BenchmarkSendRequest(b *testing.B) {
 	for _, depth := range []int{1, 64} {
 		b.Run(fmt.Sprintf("out-%d", depth), func(b *testing.B) {
 			n, c := startCounter(b)
-			a, err := genserver.Start(context.Background(), n, asker{counter: c})
+			a, err := genserver.Start(context.Background(), asker{counter: c}, actor.OnNode(n))
 			if err != nil {
 				b.Fatal(err)
 			}

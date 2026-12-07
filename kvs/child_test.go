@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/supervisor"
 	"github.com/shun159/molecule/proc"
 )
@@ -18,9 +19,9 @@ func TestChild(t *testing.T) {
 
 	n := proc.NewNode("a")
 	ctx := context.Background()
-	sup, err := supervisor.Start(ctx, n, supervisor.Spec{
+	sup, err := supervisor.Start(ctx, supervisor.Spec{
 		Children: []supervisor.ChildSpec{{ID: "table", Start: Child(dir, Options[string, int]{})}},
-	})
+	}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

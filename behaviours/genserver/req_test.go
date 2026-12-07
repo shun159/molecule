@@ -49,7 +49,7 @@ func (calc) HandleCall(n int, req actor.Of[calc], from genserver.From[any]) (int
 func TestRefCall(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	started, err := genserver.Start(ctx, n, calc{})
+	started, err := genserver.Start(ctx, calc{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

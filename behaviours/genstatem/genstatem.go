@@ -170,8 +170,8 @@ func Gen[St comparable, D any](b Behaviour[St, D]) gen.Behaviour[Machine[St, D]]
 }
 
 // Start starts b in a new process, like gen_statem:start.
-func Start[St comparable, D any](ctx context.Context, n *proc.Node, b Behaviour[St, D], opts ...actor.Option) (proc.PID, error) {
-	return gen.Start(ctx, n, newAdapter(b), nil, opts...)
+func Start[St comparable, D any](ctx context.Context, b Behaviour[St, D], opts ...actor.Option) (proc.PID, error) {
+	return gen.Start(ctx, newAdapter(b), nil, opts...)
 }
 
 // StartLink starts b in a new process linked to parent, like

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/stage"
 	"github.com/shun159/molecule/dist"
 	"github.com/shun159/molecule/kvs"
@@ -31,12 +32,12 @@ func ordered(t *testing.T, n int) *kvs.Table[int, int] {
 // ranged pulls the entries of r, of n, as a client of c, with a Max of max.
 func ranged(t *testing.T, ctx context.Context, n, c *proc.Node, r kvs.Ranger[int, int], maxDemand int) ([]int, error) {
 	t.Helper()
-	pid, err := stage.Start(ctx, n, stage.Produce(r))
+	pid, err := stage.Start(ctx, stage.Produce(r), actor.OnNode(n))
 	if err != nil {
 		return nil, err
 	}
 	var keys []int
-	for e, err := range stage.Pull[kvs.Entry[int, int]](ctx, c, stage.Subscribe{To: pid, Max: maxDemand}) {
+	for e, err := range stage.Pull[kvs.Entry[int, int]](ctx, stage.Subscribe{To: pid, Max: maxDemand}, actor.OnNode(c)) {
 		if err != nil {
 			return keys, err
 		}
@@ -88,10 +89,10 @@ func TestRangerBreak(t *testing.T) {
 	n := proc.NewNode("")
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	pid, _ := stage.Start(ctx, n, stage.Produce(kvs.Ranger[int, int]{Snapshot: snap, Lo: 0, Hi: 10000}))
+	pid, _ := stage.Start(ctx, stage.Produce(kvs.Ranger[int, int]{Snapshot: snap, Lo: 0, Hi: 10000}), actor.OnNode(n))
 	watch, stop := n.Watch(ctx, pid)
 	defer stop()
-	for e, err := range stage.Pull[kvs.Entry[int, int]](ctx, n, stage.Subscribe{To: pid, Max: 10}) {
+	for e, err := range stage.Pull[kvs.Entry[int, int]](ctx, stage.Subscribe{To: pid, Max: 10}, actor.OnNode(n)) {
 		if err != nil || e.Key == 50 {
 			break
 		}
@@ -104,7 +105,7 @@ func TestRangerBreak(t *testing.T) {
 
 func TestRangerOfSet(t *testing.T) {
 	tab := open(t, t.TempDir(), kvs.Options[int, int]{})
-	_, err := stage.Start(context.Background(), proc.NewNode(""), stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot()}))
+	_, err := stage.Start(context.Background(), stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot()}), actor.OnNode(proc.NewNode("")))
 	if !errors.Is(err, kvs.ErrRangerOfSet) {
 		t.Fatalf("started with %v", err)
 	}

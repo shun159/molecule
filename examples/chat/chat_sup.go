@@ -31,13 +31,13 @@ func startChat(ctx context.Context, n *proc.Node, addr string) (*chat, error) {
 		Addr:    addr,
 		Options: gentcp.Options{Packet: gentcp.Line, PacketSize: 1024},
 	}, ChatProtocol{})
-	sup, err := supervisor.Start(ctx, n, supervisor.Spec{
+	sup, err := supervisor.Start(ctx, supervisor.Spec{
 		Strategy: supervisor.RestForOne,
 		Children: []supervisor.ChildSpec{
 			{ID: "chat_pg", Start: pg.Child(scope)},
 			listener.ChildSpec("chat_listener"),
 		},
-	})
+	}, actor.OnNode(n))
 	if err != nil {
 		return nil, err
 	}

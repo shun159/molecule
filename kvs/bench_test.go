@@ -257,7 +257,7 @@ func BenchmarkPutEffect(b *testing.B) {
 			defer tab.Close()
 			n := proc.NewNode("")
 			ctx := context.Background()
-			srv, err := genserver.Start(ctx, n, writer{tab})
+			srv, err := genserver.Start(ctx, writer{tab}, actor.OnNode(n))
 			if err != nil {
 				b.Fatal(err)
 			}
@@ -608,12 +608,12 @@ func BenchmarkRanger(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				ctx := context.Background()
-				r, err := stage.Start(ctx, node, stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 100000}))
+				r, err := stage.Start(ctx, stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 100000}), actor.OnNode(node))
 				if err != nil {
 					b.Fatal(err)
 				}
 				n := 0
-				for _, err := range stage.Pull[kvs.Entry[int, int]](ctx, node, stage.Subscribe{To: r, Max: maxDemand}) {
+				for _, err := range stage.Pull[kvs.Entry[int, int]](ctx, stage.Subscribe{To: r, Max: maxDemand}, actor.OnNode(node)) {
 					if err != nil {
 						b.Fatal(err)
 					}

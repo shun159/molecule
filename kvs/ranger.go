@@ -14,8 +14,8 @@ import (
 // another, goes over a range of any size so, no more of it in memory, on
 // either side, than it asked for, with stage.Pull, say:
 //
-//	r, err := stage.Start(ctx, node, stage.Produce(kvs.Ranger[K, V]{Snapshot: snap, Lo: lo, Hi: hi}))
-//	for e, err := range stage.Pull[kvs.Entry[K, V]](ctx, client, stage.Subscribe{To: r}) {
+//	r, err := stage.Start(ctx, stage.Produce(kvs.Ranger[K, V]{Snapshot: snap, Lo: lo, Hi: hi}), actor.OnNode(node))
+//	for e, err := range stage.Pull[kvs.Entry[K, V]](ctx, stage.Subscribe{To: r}, actor.OnNode(client)) {
 //
 // It is stage.Ephemeral: its consumer gone, it stops. Between nodes, the
 // entries go as stage.Register tells.

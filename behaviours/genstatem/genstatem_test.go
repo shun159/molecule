@@ -99,7 +99,7 @@ type world struct {
 func inWorld(t *testing.T, l lab, f func(w *world)) {
 	synctest.Test(t, func(t *testing.T) {
 		n := proc.NewNode("")
-		pid, err := genstatem.Start(context.Background(), n, l)
+		pid, err := genstatem.Start(context.Background(), l, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -321,7 +321,7 @@ func TestEnterMisuse(t *testing.T) {
 	} {
 		synctest.Test(t, func(t *testing.T) {
 			n := proc.NewNode("")
-			pid, err := genstatem.Start(context.Background(), n, misbehaving{tt.effs})
+			pid, err := genstatem.Start(context.Background(), misbehaving{tt.effs}, actor.OnNode(n))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -358,7 +358,7 @@ func TestTerminate(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		n := proc.NewNode("")
 		got := make(chan string, 1)
-		pid, err := genstatem.Start(context.Background(), n, closer{got})
+		pid, err := genstatem.Start(context.Background(), closer{got}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -418,7 +418,7 @@ var errBoom = fmt.Errorf("boom")
 func TestRef(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	pid, err := genstatem.Start(ctx, n, echoMachine{})
+	pid, err := genstatem.Start(ctx, echoMachine{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -63,9 +63,36 @@ type Option func(*StartOptions)
 // StartOptions are the options of a start, as the runtime of behaviours
 // reads them.
 type StartOptions struct {
+	Node        *proc.Node // nil: proc.Default
 	Name        Name
 	MaxMessages int
 	MaxAsync    int
+}
+
+// StartOptionsOf returns the options opts set.
+func StartOptionsOf(opts []Option) StartOptions {
+	var o StartOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o
+}
+
+// OnNode starts the process on n rather than on the node of the program,
+// proc.Default: for a program of several nodes, as a test of distribution
+// is. A process started linked is on the node of its parent, whatever
+// OnNode.
+func OnNode(n *proc.Node) Option {
+	return func(o *StartOptions) { o.Node = n }
+}
+
+// OnNode returns the node to start on: the one OnNode gave, or
+// proc.Default.
+func (o StartOptions) OnNode() *proc.Node {
+	if o.Node != nil {
+		return o.Node
+	}
+	return proc.Default()
 }
 
 // WithName registers the process under name before Init runs.

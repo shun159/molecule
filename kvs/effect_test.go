@@ -45,7 +45,7 @@ func TestEffects(t *testing.T) {
 	tab := open(t, t.TempDir(), kvs.Options[string, int]{})
 	n := proc.NewNode("")
 	ctx := context.Background()
-	srv, err := genserver.Start(ctx, n, keeper{tab})
+	srv, err := genserver.Start(ctx, keeper{tab}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestWritesEffect(t *testing.T) {
 	defer tab.Close()
 	n := proc.NewNode("")
 	ctx := context.Background()
-	srv, err := genserver.Start(ctx, n, batcher{tab})
+	srv, err := genserver.Start(ctx, batcher{tab}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

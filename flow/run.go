@@ -52,7 +52,7 @@ func Run[S, T any](ctx context.Context, n *proc.Node, f Flow[S, T], opts ...Opti
 		for _, w := range started[len(started)-1] {
 			subs = append(subs, stage.Subscribe{To: w, Max: o.max})
 		}
-		p, err := stage.StartPull[T](ctx, n, subs...)
+		p, err := stage.StartPull[T](ctx, subs, actor.OnNode(n))
 		if err != nil {
 			terminate(n, started)
 			yield(zero, err)

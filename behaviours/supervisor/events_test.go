@@ -85,7 +85,7 @@ func TestEvents(t *testing.T) {
 		var evs supEvents
 		n := proc.NewNode("", proc.WithEvents(evs.add), proc.WithLogger(slog.New(slog.DiscardHandler)))
 		ctx := context.Background()
-		sup, err := Start(ctx, n, Spec{Children: []ChildSpec{worker("b", Permanent)}})
+		sup, err := Start(ctx, Spec{Children: []ChildSpec{worker("b", Permanent)}}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}

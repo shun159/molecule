@@ -64,7 +64,7 @@ func blocks(cancelled chan<- struct{}) func(context.Context) (any, error) {
 
 func startAsyncer(t *testing.T, n *proc.Node, to proc.PID) genserver.Ref[genserver.None, genserver.None, any] {
 	t.Helper()
-	ref, err := genserver.Start(context.Background(), n, asyncer{to: to})
+	ref, err := genserver.Start(context.Background(), asyncer{to: to}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func gated(i int, started chan<- int, release <-chan struct{}) func(context.Cont
 func TestMaxAsync(t *testing.T) {
 	n := proc.NewNode("")
 	asyncTest(t, n, func(s *proc.Self) {
-		ref, err := genserver.Start(context.Background(), n, asyncer{to: s.PID()}, actor.WithMaxAsync(2))
+		ref, err := genserver.Start(context.Background(), asyncer{to: s.PID()}, actor.WithMaxAsync(2), actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -259,7 +259,7 @@ func TestMaxAsync(t *testing.T) {
 func TestMaxAsyncCancelled(t *testing.T) {
 	n := proc.NewNode("")
 	asyncTest(t, n, func(s *proc.Self) {
-		ref, err := genserver.Start(context.Background(), n, asyncer{to: s.PID()}, actor.WithMaxAsync(1))
+		ref, err := genserver.Start(context.Background(), asyncer{to: s.PID()}, actor.WithMaxAsync(1), actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}

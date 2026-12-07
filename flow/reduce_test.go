@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/stage"
 	"github.com/shun159/molecule/flow"
 	"github.com/shun159/molecule/kvs"
@@ -117,7 +118,7 @@ func TestReduceRange(t *testing.T) {
 		tab.Put(k, k%7)
 	}
 	n := proc.NewNode("")
-	r, err := stage.Start(context.Background(), n, stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 7000}))
+	r, err := stage.Start(context.Background(), stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 7000}), actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

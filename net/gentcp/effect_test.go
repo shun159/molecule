@@ -44,7 +44,7 @@ func (echo) HandleInfo(s struct{}, msg any) (struct{}, []actor.Effect) {
 func TestEffects(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	srv, err := genserver.Start(ctx, n, echo{})
+	srv, err := genserver.Start(ctx, echo{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func (failing) HandleInfo(to proc.PID, msg any) (proc.PID, []actor.Effect) {
 func TestSendEffectFailed(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	srv, err := genserver.Start(ctx, n, failing{})
+	srv, err := genserver.Start(ctx, failing{}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

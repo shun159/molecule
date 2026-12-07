@@ -30,7 +30,7 @@ var (
 //
 
 func start(ctx context.Context, n *proc.Node) (proc.PID, error) {
-	return genstatem.Start(ctx, n, Pushbutton{}, actor.WithName(name))
+	return genstatem.Start(ctx, Pushbutton{}, actor.WithName(name), actor.OnNode(n))
 }
 
 func push(ctx context.Context, n *proc.Node) (string, error) {

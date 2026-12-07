@@ -47,7 +47,7 @@ func (q numbers) StopAlone() bool { return q.Alone }
 
 func source(t *testing.T, n *proc.Node, q numbers) proc.PID {
 	t.Helper()
-	pid, err := stage.Start(context.Background(), n, stage.Produce(q))
+	pid, err := stage.Start(context.Background(), stage.Produce(q), actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestRunRange(t *testing.T) {
 		tab.Put(k, k%7)
 	}
 	n := proc.NewNode("")
-	ranger, err := stage.Start(context.Background(), n, stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 10000}))
+	ranger, err := stage.Start(context.Background(), stage.Produce(kvs.Ranger[int, int]{Snapshot: tab.Snapshot(), Lo: 0, Hi: 10000}), actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

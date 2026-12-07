@@ -17,20 +17,21 @@ import (
 // many more as the range takes: no more than Max wait. Breaking off the
 // range cancels the subscription; an Ephemeral producer then stops.
 //
-//	for v, err := range stage.Pull[Lease](ctx, node, stage.Subscribe{To: ranger}) {
+//	for v, err := range stage.Pull[Lease](ctx, stage.Subscribe{To: ranger}) {
 //
-// Behind it, a process of n subscribes, and keeps the events received
+// Behind it, a process subscribes, on the node of the program or the one
+// actor.OnNode gives, and keeps the events received
 // until the range takes them. Of sub, Tag, Min and Ending are not used.
-func Pull[T any](ctx context.Context, n *proc.Node, sub Subscribe) iter.Seq2[T, error] {
-	return PullAll[T](ctx, n, sub)
+func Pull[T any](ctx context.Context, sub Subscribe, opts ...actor.Option) iter.Seq2[T, error] {
+	return PullAll[T](ctx, []Subscribe{sub}, opts...)
 }
 
 // PullAll is Pull of several stages at once: their events as they come,
 // to the end of all, or of the first ending other than normally, its
 // reason then the last. Each has Max of its own.
-func PullAll[T any](ctx context.Context, n *proc.Node, subs ...Subscribe) iter.Seq2[T, error] {
+func PullAll[T any](ctx context.Context, subs []Subscribe, opts ...actor.Option) iter.Seq2[T, error] {
 	return func(yield func(T, error) bool) {
-		p, err := StartPull[T](ctx, n, subs...)
+		p, err := StartPull[T](ctx, subs, opts...)
 		if err != nil {
 			var zero T
 			yield(zero, err)
@@ -55,12 +56,12 @@ type Puller[T any] struct {
 // StartPull starts PullAll, and returns once it has subscribed: for what
 // is to be done after, such as having the stages it subscribed to start,
 // before any waits for them; then to range over its All.
-func StartPull[T any](ctx context.Context, n *proc.Node, subs ...Subscribe) (*Puller[T], error) {
-	pid, err := gen.Start(ctx, n, puller[T]{subs: subs}, nil)
+func StartPull[T any](ctx context.Context, subs []Subscribe, opts ...actor.Option) (*Puller[T], error) {
+	pid, err := gen.Start(ctx, puller[T]{subs: subs}, nil, opts...)
 	if err != nil {
 		return nil, err
 	}
-	return &Puller[T]{ctx: ctx, n: n, pid: pid}, nil
+	return &Puller[T]{ctx: ctx, n: actor.StartOptionsOf(opts).OnNode(), pid: pid}, nil
 }
 
 // All returns the events, as PullAll does. Its range done, or broken off,

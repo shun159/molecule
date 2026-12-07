@@ -115,7 +115,7 @@ func TestSendRequestTimeoutAbandoned(t *testing.T) {
 	n := proc.NewNode("")
 	inProcess(t, n, func(s *proc.Self) {
 		srv := s.Spawn(recorder(s.PID()))
-		ref, err := genserver.Start(context.Background(), n, requester{})
+		ref, err := genserver.Start(context.Background(), requester{}, actor.OnNode(n))
 		if err != nil {
 			t.Fatal(err)
 		}
