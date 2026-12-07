@@ -52,15 +52,17 @@ func main() {
 	if _, ok := addrs[*name]; !ok {
 		log.Fatalf("%s is not in -nodes", *name)
 	}
-	n := proc.NewNode(*name)
-	d := joinNodes(n, addrs)
+	if err := proc.Init(*name); err != nil {
+		log.Fatal(err)
+	}
+	d := joinNodes(*name, addrs)
 	defer d.Stop()
 
-	app, err := startPubsub(context.Background(), n)
+	app, err := startPubsub(context.Background())
 	if err != nil {
 		log.Fatal(err)
 	}
-	go newConsole(n, os.Stdout).run(os.Stdin)
+	go newConsole(os.Stdout).run(os.Stdin)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -72,21 +74,20 @@ func main() {
 	}
 }
 
-// joinNodes starts the distribution of n, on its address of addrs, and
-// keeps it connected to the other nodes of addrs.
-func joinNodes(n *proc.Node, addrs map[string]string) *dist.Dist {
+// joinNodes starts the distribution of the node, named name, on its
+// address of addrs, and keeps it connected to the other nodes of addrs.
+func joinNodes(name string, addrs map[string]string) *dist.Dist {
 	d, err := dist.Start(dist.Config{
-		Listen:   addrs[n.Name()],
+		Listen:   addrs[name],
 		Cookie:   "pubsub",
 		Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 		TickTime: 4 * time.Second,
-		Node:     n,
 	})
 	if err != nil {
 		log.Fatal(err)
 	}
 	for other := range addrs {
-		if other != n.Name() {
+		if other != name {
 			go keepConnected(d, other)
 		}
 	}

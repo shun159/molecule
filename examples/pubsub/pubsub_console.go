@@ -12,17 +12,16 @@ import (
 	"github.com/shun159/molecule/proc"
 )
 
-// console reads commands from in and runs them from n, writing what comes
-// of them, and what is published on the topics subscribed, to out.
+// console reads commands from in and runs them, writing what comes of
+// them, and what is published on the topics subscribed, to out.
 type console struct {
-	n       *proc.Node
 	out     io.Writer
 	printer proc.PID            // writes what the subscribers get
 	subs    map[string]proc.PID // the subscriber of each topic, on this node
 }
 
-func newConsole(n *proc.Node, out io.Writer) *console {
-	printer := n.Spawn(func(s *proc.Self) error {
+func newConsole(out io.Writer) *console {
+	printer := proc.Spawn(func(s *proc.Self) error {
 		for {
 			msg, err := s.Receive(context.Background())
 			if err != nil {
@@ -31,7 +30,7 @@ func newConsole(n *proc.Node, out io.Writer) *console {
 			fmt.Fprintln(out, msg)
 		}
 	})
-	return &console{n: n, out: out, printer: printer, subs: map[string]proc.PID{}}
+	return &console{out: out, printer: printer, subs: map[string]proc.PID{}}
 }
 
 func (c *console) run(in io.Reader) {
@@ -44,7 +43,7 @@ func (c *console) run(in io.Reader) {
 		case len(f) == 2 && f[0] == "unsub":
 			c.unsubscribe(f[1])
 		case len(f) >= 3 && f[0] == "pub":
-			Publish(c.n, f[1], strings.Join(f[2:], " "))
+			Publish(nil, f[1], strings.Join(f[2:], " "))
 		case len(f) == 1 && f[0] == "topics":
 			c.topics()
 		default:
@@ -59,7 +58,7 @@ func (c *console) subscribe(topic string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	sub, err := Subscribe(ctx, c.n, topic, c.printer)
+	sub, err := Subscribe(ctx, nil, topic, c.printer)
 	if err != nil {
 		fmt.Fprintln(c.out, "error:", err)
 		return
@@ -75,7 +74,7 @@ func (c *console) unsubscribe(topic string) {
 	delete(c.subs, topic)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := Unsubscribe(ctx, c.n, sub); err != nil {
+	if err := Unsubscribe(ctx, nil, sub); err != nil {
 		fmt.Fprintln(c.out, "error:", err)
 	}
 }
@@ -85,13 +84,13 @@ func (c *console) unsubscribe(topic string) {
 func (c *console) topics() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	groups, err := pg.Which(ctx, c.n, scope)
+	groups, err := pg.Which(ctx, nil, scope)
 	if err != nil {
 		fmt.Fprintln(c.out, "error:", err)
 		return
 	}
 	for _, g := range groups {
-		members, _ := pg.Members(ctx, c.n, scope, g)
+		members, _ := pg.Members(ctx, nil, scope, g)
 		fmt.Fprintf(c.out, "%v: %d\n", g, len(members))
 	}
 }

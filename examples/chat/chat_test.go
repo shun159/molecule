@@ -56,13 +56,12 @@ func (c *client) expect(want string) {
 }
 
 func TestChat(t *testing.T) {
-	n := proc.NewNode("")
 	ctx := context.Background()
-	app, err := startChat(ctx, n, "127.0.0.1:0")
+	app, err := startChat(ctx, "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer supervisor.Stop(ctx, n, app.sup)
+	defer supervisor.Stop(ctx, nil, app.sup)
 	addr := app.listener.Addr().String()
 
 	alice := join(t, addr, "alice")
@@ -81,7 +80,7 @@ func TestChat(t *testing.T) {
 	// The scope took bob out of the lobby.
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		members, err := pg.Members(ctx, n, scope, lobby)
+		members, err := pg.Members(ctx, nil, scope, lobby)
 		if err == nil && len(members) == 1 {
 			break
 		}

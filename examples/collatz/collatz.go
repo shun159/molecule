@@ -41,31 +41,31 @@ func Longest(s span) chain {
 }
 
 // Run finds the number below n with the longest chain, with the given
-// workers taking ranges of chunk numbers, on node. The stages are all
-// subscribed before the ranges start.
-func Run(ctx context.Context, node *proc.Node, n, chunk, workers int) (chain, error) {
-	on := actor.OnNode(node)
-	src, err := stage.Start(ctx, stage.Produce(Ranges{N: n, Chunk: chunk}), on)
+// workers taking ranges of chunk numbers. The stages are all subscribed
+// before the ranges start.
+func Run(ctx context.Context, n, chunk, workers int) (chain, error) {
+	src, err := stage.Start(ctx, stage.Produce(Ranges{N: n, Chunk: chunk}))
 	if err != nil {
 		return chain{}, err
 	}
 	var from []actor.Dest
 	for range workers {
-		w, err := stage.Start(ctx, stage.ProduceConsume(Worker{From: src}), on)
+		w, err := stage.Start(ctx, stage.ProduceConsume(Worker{From: src}))
 		if err != nil {
 			return chain{}, err
 		}
 		from = append(from, w)
 	}
+	node := proc.Default()
 	done := node.Alias()
 	defer done.Release()
-	best, err := stage.Start(ctx, stage.Consume(Best{From: from, Done: actor.From{Tag: done.Ref}}), on)
+	best, err := stage.Start(ctx, stage.Consume(Best{From: from, Done: actor.From{Tag: done.Ref}}))
 	if err != nil {
 		return chain{}, err
 	}
 	watch, stop := node.Watch(ctx, best)
 	defer stop()
-	node.Send(src, start{})
+	proc.Send(src, start{})
 
 	select {
 	case m := <-done.C:

@@ -6,8 +6,6 @@ import (
 	"net"
 	"testing"
 	"time"
-
-	"github.com/shun159/molecule/proc"
 )
 
 // BenchmarkEchoRoundTrip compares the example with a goroutine doing
@@ -18,7 +16,7 @@ func BenchmarkEchoRoundTrip(b *testing.B) {
 		b.Run(mode, func(b *testing.B) {
 			var addr string
 			if mode == "molecule" {
-				app, a, err := startEcho(context.Background(), proc.NewNode(""), "127.0.0.1:0")
+				app, a, err := startEcho(context.Background(), "127.0.0.1:0")
 				if err != nil {
 					b.Fatal(err)
 				}

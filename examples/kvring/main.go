@@ -58,18 +58,20 @@ func main() {
 	}
 	ring := NewRing(slices.Sorted(maps.Keys(addrs)), vnodes)
 
-	n := proc.NewNode(*name)
-	d, err := startDist(n, addrs)
+	if err := proc.Init(*name); err != nil {
+		log.Fatal(err)
+	}
+	d, err := startDist(addrs[*name], addrs)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer d.Stop()
 
-	app, err := startKvring(context.Background(), n, filepath.Join(*dir, *name))
+	app, err := startKvring(context.Background(), filepath.Join(*dir, *name))
 	if err != nil {
 		log.Fatal(err)
 	}
-	go console{n: n, ring: ring, out: os.Stdout}.run(os.Stdin)
+	go console{ring: ring, out: os.Stdout}.run(os.Stdin)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -91,13 +93,13 @@ func parseNodes(s string) map[string]string {
 	return addrs
 }
 
-// startDist connects n to the other nodes, at addrs, listening at its own.
-func startDist(n *proc.Node, addrs map[string]string) (*dist.Dist, error) {
+// startDist connects the node to the other nodes, at addrs, listening at
+// listen.
+func startDist(listen string, addrs map[string]string) (*dist.Dist, error) {
 	return dist.Start(dist.Config{
-		Listen:   addrs[n.Name()],
+		Listen:   listen,
 		Cookie:   "kvring",
 		Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 		TickTime: 4 * time.Second,
-		Node:     n,
 	})
 }

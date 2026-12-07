@@ -13,7 +13,7 @@ import (
 // startCrashSup starts the supervisor of the calc server. It restarts the
 // server at most 3 times within 5 seconds; a 4th crash in that time means
 // restarting does not help, and the supervisor gives up.
-func startCrashSup(ctx context.Context, n *proc.Node) (proc.PID, error) {
+func startCrashSup(ctx context.Context) (proc.PID, error) {
 	return supervisor.Start(ctx, supervisor.Spec{
 		Name:      actor.Local("crash_sup"),
 		Strategy:  supervisor.OneForOne,
@@ -24,5 +24,5 @@ func startCrashSup(ctx context.Context, n *proc.Node) (proc.PID, error) {
 			Start:   genserver.Child(CalcServer{}, actor.WithName(calcName)),
 			Restart: supervisor.Permanent,
 		}},
-	}, actor.OnNode(n))
+	})
 }

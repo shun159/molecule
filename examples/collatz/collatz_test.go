@@ -3,13 +3,11 @@ package main
 import (
 	"context"
 	"testing"
-
-	"github.com/shun159/molecule/proc"
 )
 
 // The longest chain below a million is the one known.
 func TestKnown(t *testing.T) {
-	got, err := Run(context.Background(), proc.NewNode(""), 1_000_000, 10_000, 4)
+	got, err := Run(context.Background(), 1_000_000, 10_000, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +22,7 @@ func TestRunAsLoop(t *testing.T) {
 	want := Longest(span{Lo: 1, Hi: n})
 	for _, chunk := range []int{1, 7, 1000, n} {
 		for _, workers := range []int{1, 3, 8} {
-			got, err := Run(context.Background(), proc.NewNode(""), n, chunk, workers)
+			got, err := Run(context.Background(), n, chunk, workers)
 			if err != nil {
 				t.Fatal(err)
 			}

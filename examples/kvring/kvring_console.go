@@ -7,14 +7,11 @@ import (
 	"io"
 	"strings"
 	"time"
-
-	"github.com/shun159/molecule/proc"
 )
 
-// console reads commands from in, put and get, and runs them from n,
-// writing what comes of them to out.
+// console reads commands from in, put and get, and runs them, writing
+// what comes of them to out.
 type console struct {
-	n    *proc.Node
 	ring Ring
 	out  io.Writer
 }
@@ -37,7 +34,7 @@ func (c console) run(in io.Reader) {
 func (c console) put(key, value string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	r, err := Put(ctx, c.n, c.ring, key, value)
+	r, err := Put(ctx, nil, c.ring, key, value)
 	if err != nil {
 		c.failed(key, err)
 		return
@@ -48,7 +45,7 @@ func (c console) put(key, value string) {
 func (c console) get(key string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	r, err := Get(ctx, c.n, c.ring, key)
+	r, err := Get(ctx, nil, c.ring, key)
 	switch {
 	case err != nil:
 		c.failed(key, err)

@@ -6,8 +6,6 @@ import (
 	"runtime"
 	"sync"
 	"testing"
-
-	"github.com/shun159/molecule/proc"
 )
 
 // The work of a run of the benchmarks: all CPU, about 0.2s on one core.
@@ -33,9 +31,8 @@ func BenchmarkLongest(b *testing.B) {
 				}
 			})
 			b.Run(fmt.Sprintf("chunk=%d/stages/%d", chunk, workers), func(b *testing.B) {
-				node := proc.NewNode("")
 				for b.Loop() {
-					if _, err := Run(context.Background(), node, benchN, chunk, workers); err != nil {
+					if _, err := Run(context.Background(), benchN, chunk, workers); err != nil {
 						b.Fatal(err)
 					}
 				}

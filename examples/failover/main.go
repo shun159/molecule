@@ -39,13 +39,14 @@ func main() {
 	flag.Parse()
 	peerName, peerAddr, _ := strings.Cut(*peer, "=")
 
-	n := proc.NewNode(*name)
+	if err := proc.Init(*name); err != nil {
+		log.Fatal(err)
+	}
 	d, err := dist.Start(dist.Config{
 		Listen:   *listen,
 		Cookie:   "failover",
 		Resolve:  func(node string) (string, bool) { return peerAddr, node == peerName },
 		TickTime: 4 * time.Second,
-		Node:     n,
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -59,7 +60,7 @@ func main() {
 			{ID: "console", Start: consoleChild(os.Stdout)},
 			{ID: "worker", Start: genserver.Child(w, actor.WithName(workerName))},
 		}}),
-	}}, actor.OnNode(n))
+	}})
 	if err != nil {
 		log.Fatal(err)
 	}

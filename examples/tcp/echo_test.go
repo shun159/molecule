@@ -15,9 +15,8 @@ import (
 )
 
 func TestEchoApplication(t *testing.T) {
-	n := proc.NewNode("")
 	ctx := context.Background()
-	app, addr, err := startEcho(ctx, n, "127.0.0.1:0")
+	app, addr, err := startEcho(ctx, "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +39,7 @@ func TestEchoApplication(t *testing.T) {
 	want := Stats{Open: 0, Total: 1, Bytes: int64(len("hello\nworld\n"))}
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		s, err := statsRef.Call(ctx, n, GetStats{})
+		s, err := statsRef.Call(ctx, nil, GetStats{})
 		if err == nil && s == want {
 			break
 		}
