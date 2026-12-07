@@ -89,7 +89,7 @@ func (s Socket) Send(ctx context.Context, caller actor.Caller, data []byte) erro
 	}
 	failed, err := s.w.write(data)
 	if failed {
-		caller.Node().Send(s.PID, sendFailed{err})
+		actor.NodeOf(caller).Send(s.PID, sendFailed{err})
 	}
 	return err
 }
@@ -105,7 +105,7 @@ func (s Socket) SendAll(ctx context.Context, caller actor.Caller, packets ...[]b
 	}
 	failed, err := s.w.write(packets...)
 	if failed {
-		caller.Node().Send(s.PID, sendFailed{err})
+		actor.NodeOf(caller).Send(s.PID, sendFailed{err})
 	}
 	return err
 }

@@ -10,9 +10,17 @@ import (
 )
 
 // Caller is who makes a call or a cast: a process (*proc.Self) or, for
-// code outside processes, a *proc.Node.
+// code outside processes, nil, the node of the program, or a *proc.Node.
 type Caller interface {
 	Node() *proc.Node
+}
+
+// NodeOf returns the node of caller: proc.Default for nil.
+func NodeOf(caller Caller) *proc.Node {
+	if caller == nil {
+		return proc.Default()
+	}
+	return caller.Node()
 }
 
 // ErrCallingSelf is returned by a process that calls itself, which would
@@ -42,7 +50,7 @@ func (e *ExitError) Unwrap() error { return e.Reason }
 // A caller that stops waiting before the reply -- ctx done, or the caller
 // dead -- tells the server so with a CallAbandoned.
 func Call(ctx context.Context, caller Caller, to Dest, req any) (any, error) {
-	n := caller.Node()
+	n := NodeOf(caller)
 	if !n.Emitting() {
 		return call(ctx, caller, to, func(f From) any { return CallMsg{From: f, Req: req} }, true)
 	}
@@ -93,7 +101,7 @@ func call(ctx context.Context, caller Caller, to Dest, wrap func(From) any, tell
 //
 //abc:hot behaviours/genserver/BenchmarkCall
 func sendCall(caller Caller, to Dest, wrap func(From) any) (a proc.Alias, abandon func(), err error) {
-	n, self := caller.Node(), selfOf(caller)
+	n, self := NodeOf(caller), selfOf(caller)
 	if r, ok := to.(Remote); ok && r.Node != n.Name() {
 		a, abandon := sendRemoteCall(n, self, r, wrap)
 		return a, abandon, nil
@@ -164,7 +172,7 @@ func awaitReply(ctx context.Context, caller dying, to Dest, c <-chan proc.AliasM
 // gen_server:cast. It never fails: a request to a server that does not
 // exist is dropped. Behaviours return a Cast effect instead.
 func SendCast(caller Caller, to Dest, req any) {
-	n := caller.Node()
+	n := NodeOf(caller)
 	if r, ok := to.(Remote); ok {
 		n.SendName(r.Node, r.Name, CastMsg{Req: req})
 		return
@@ -178,5 +186,5 @@ func SendCast(caller Caller, to Dest, req any) {
 // a call is delivered, and none once the caller has stopped waiting.
 // Behaviours return a Reply effect instead.
 func SendReply(caller Caller, from From, v any) {
-	caller.Node().SendAlias(from.Tag, v)
+	NodeOf(caller).SendAlias(from.Tag, v)
 }

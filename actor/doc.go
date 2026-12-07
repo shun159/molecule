@@ -22,8 +22,8 @@
 //
 // The Refs of genserver and genstatem call and cast their servers, with
 // the types of these. Beneath them, [Call] sends a request and waits for
-// the reply; the caller is a *proc.Self, or a *proc.Node for code outside
-// processes. Call returns
+// the reply; the caller is a *proc.Self, or nil for code outside
+// processes, the node of the program calling. Call returns
 //
 //   - the reply, also when the server exited right after sending it;
 //   - an [*ExitError] when the server exits, or does not exist, before

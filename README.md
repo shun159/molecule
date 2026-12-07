@@ -38,7 +38,6 @@ import (
 
 	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/genserver"
-	"github.com/shun159/molecule/proc"
 )
 
 // Counter counts; its state is the count.
@@ -72,11 +71,11 @@ func main() {
 		log.Fatal(err)
 	}
 	counter := actor.NewRef[Counter](started.Dest())
-	node := proc.Default() // the caller, outside the processes
-	counter.Cast(node, Add{2})
-	counter.Cast(node, Add{3})
-	n, _ := counter.Call(ctx, node, Get{})     // an int
-	even, _ := counter.Call(ctx, node, Even{}) // a bool
+	// The caller is nil outside the processes.
+	counter.Cast(nil, Add{2})
+	counter.Cast(nil, Add{3})
+	n, _ := counter.Call(ctx, nil, Get{})     // an int
+	even, _ := counter.Call(ctx, nil, Even{}) // a bool
 	fmt.Println(n, even)                       // 5 false
 }
 ```

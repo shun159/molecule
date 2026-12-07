@@ -48,7 +48,7 @@ var ErrCancelled = errors.New("actor: request cancelled")
 //abc:hot behaviours/genserver/BenchmarkSendRequest
 func Request[Rep any](caller Caller, to Dest, req any) *Pending[Rep] {
 	p := &Pending[Rep]{done: make(chan struct{}), cancel: make(chan struct{})}
-	done := p.ender(caller.Node(), to, req)
+	done := p.ender(NodeOf(caller), to, req)
 	a, abandon, err := sendCall(caller, to, func(f From) any { return CallMsg{From: f, Req: req} })
 	if err != nil {
 		p.err = err
