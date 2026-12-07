@@ -1,6 +1,10 @@
 package gentcp
 
-import "time"
+import (
+	"time"
+
+	"github.com/shun159/molecule/proc"
+)
 
 // Options configure a socket, like the options of gen_tcp. The zero value
 // is a passive socket without framing that closes when the peer does.
@@ -19,6 +23,17 @@ type Options struct {
 	// SendTimeout, if positive, bounds how long Send waits for the peer
 	// to take the data.
 	SendTimeout time.Duration
+	// Node is the node the socket process runs on, proc.Default if nil.
+	// A socket that an owner opens is on the node of the owner.
+	Node *proc.Node
+}
+
+// node returns the node the socket process runs on.
+func (o Options) node() *proc.Node {
+	if o.Node != nil {
+		return o.Node
+	}
+	return proc.Default()
 }
 
 // Active is the active mode of a socket, like the active option.

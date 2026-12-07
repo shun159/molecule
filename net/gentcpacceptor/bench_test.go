@@ -61,7 +61,7 @@ func baselineEcho(b *testing.B) string {
 
 func moleculeEcho(b *testing.B) string {
 	n := proc.NewNode("")
-	l, err := gentcpacceptor.Start(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, Echo{})
+	l, err := gentcpacceptor.Start(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, Echo{}, actor.OnNode(n))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -71,11 +71,11 @@ func moleculeEcho(b *testing.B) string {
 
 func moleculeRawEcho(b *testing.B) string {
 	n := proc.NewNode("")
-	l, err := gentcpacceptor.StartRaw(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"},
+	l, err := gentcpacceptor.StartRaw(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"},
 		func(_ *proc.Self, conn net.Conn) error {
 			_, err := io.Copy(conn, conn)
 			return err
-		})
+		}, actor.OnNode(n))
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func BenchmarkStream(b *testing.B) {
 	}
 	molecule := func(b *testing.B) string {
 		n := proc.NewNode("")
-		l, err := gentcpacceptor.Start(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, summer{})
+		l, err := gentcpacceptor.Start(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, summer{}, actor.OnNode(n))
 		if err != nil {
 			b.Fatal(err)
 		}

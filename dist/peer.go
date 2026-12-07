@@ -123,11 +123,12 @@ func (d *Dist) drop(p *peer) error {
 // node up, and those waiting for it told.
 func (d *Dist) connected(self *proc.Self, p *peer, conn net.Conn, waiters []proc.Ref) *connection {
 	conn, reads := counted(conn)
-	sock := gentcp.Start(d.n, conn, self.PID(), gentcp.Options{
+	sock := gentcp.Start(conn, self.PID(), gentcp.Options{
 		Packet:      gentcp.Packet4,
 		PacketSize:  d.cfg.MaxFrame,
 		Active:      gentcp.Always,
 		SendTimeout: d.cfg.TickTime,
+		Node:        d.n,
 	})
 	c := &connection{d: d, self: self, p: p, sock: sock, enc: d.cfg.Codec.NewEncoder(), dec: d.cfg.Codec.NewDecoder(),
 		reads: reads, heard: time.Now(), gathers: maxGathered}

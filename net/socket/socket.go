@@ -26,6 +26,17 @@ type Options struct {
 	// PacketSize, if positive, bounds the size of a datagram received; a
 	// larger one is dropped.
 	PacketSize int
+	// Node is the node the socket process runs on, proc.Default if nil.
+	// A socket that an owner opens is on the node of the owner.
+	Node *proc.Node
+}
+
+// node returns the node the socket process runs on.
+func (o Options) node() *proc.Node {
+	if o.Node != nil {
+		return o.Node
+	}
+	return proc.Default()
 }
 
 func (o Options) packetSize() int {
@@ -196,13 +207,15 @@ func Open(owner *proc.Self, domain, typ, proto int, setup func(fd int) error, op
 			return Socket{}, err
 		}
 	}
-	return Start(owner.Node(), fd, owner.PID(), opts)
+	opts.Node = owner.Node()
+	return Start(fd, owner.PID(), opts)
 }
 
 // Start makes a socket of fd, opened by other means, owned by owner. The
 // socket owns fd from then on, made non-blocking, and closes it; if Start
 // fails, fd is closed.
-func Start(n *proc.Node, fd int, owner proc.PID, opts Options) (Socket, error) {
+func Start(fd int, owner proc.PID, opts Options) (Socket, error) {
+	n := opts.node()
 	conn, err := newConn(fd)
 	if err != nil {
 		return Socket{}, err

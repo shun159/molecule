@@ -49,7 +49,7 @@ func TestHandsOverFullReads(t *testing.T) {
 	})
 	server, peer := net.Pipe()
 	defer peer.Close()
-	Start(n, server, owner, Options{Active: N(2)})
+	Start(server, owner, Options{Active: N(2), Node: n})
 	chunks := [][]byte{bytes.Repeat([]byte("a"), minReadBuffer), bytes.Repeat([]byte("b"), minReadBuffer)}
 	go func() {
 		for _, c := range chunks {
@@ -88,7 +88,7 @@ func TestSendActiveFailed(t *testing.T) {
 	server, peer := net.Pipe()
 	defer peer.Close()
 	// The write deadline has passed before the write starts.
-	sock := Start(n, server, owner, Options{SendTimeout: time.Nanosecond})
+	sock := Start(server, owner, Options{SendTimeout: time.Nanosecond, Node: n})
 	byHand := Socket{PID: sock.PID}
 	n.Send(sock.PID, byHand.SendActiveEffect([]byte("x"), Once).(actor.Send).Msg)
 	for _, want := range []string{"ErrorMsg", "ClosedMsg"} {
@@ -144,7 +144,7 @@ func TestDirectOrder(t *testing.T) {
 		close(failed)
 		return nil
 	})
-	Start(n, server, owner, Options{Active: N(1)})
+	Start(server, owner, Options{Active: N(1), Node: n})
 	go func() {
 		for range rounds {
 			if _, err := peer.Write([]byte("x")); err != nil {
@@ -188,7 +188,7 @@ func TestOneWritePerPacket(t *testing.T) {
 		_, err := s.Receive(context.Background())
 		return err
 	})
-	sock := Start(n, conn, owner, Options{Packet: Packet4})
+	sock := Start(conn, owner, Options{Packet: Packet4, Node: n})
 	go io.Copy(io.Discard, peer)
 	if err := sock.Send(context.Background(), n, []byte("hello")); err != nil {
 		t.Fatal(err)
@@ -231,7 +231,7 @@ func TestRawActiveBackpressure(t *testing.T) {
 			server, peer := net.Pipe()
 			defer peer.Close()
 			peer.SetDeadline(time.Now().Add(5 * time.Second))
-			sock := Start(n, server, owner, Options{Active: tt.active})
+			sock := Start(server, owner, Options{Active: tt.active, Node: n})
 			defer sock.Close(ctx, n)
 			receive := func() any {
 				t.Helper()
@@ -331,7 +331,7 @@ func TestRawContinuousOwnerChange(t *testing.T) {
 			defer peer.Close()
 			peer.SetDeadline(time.Now().Add(5 * time.Second))
 			c := &readStartedConn{Conn: server, started: make(chan struct{}, 4)}
-			sock := Start(n, c, owner, Options{Active: tt.active})
+			sock := Start(c, owner, Options{Active: tt.active, Node: n})
 			defer sock.Close(ctx, n)
 			awaitRead := func() {
 				t.Helper()

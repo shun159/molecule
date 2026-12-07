@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/internal/testlog"
 	"github.com/shun159/molecule/net/gentcpacceptor"
 	"github.com/shun159/molecule/proc"
@@ -45,7 +46,7 @@ func startRaw(t *testing.T, spec gentcpacceptor.Spec, h gentcpacceptor.Handler) 
 	rec, logger := testlog.New()
 	n := proc.NewNode("", proc.WithLogger(logger))
 	spec.Addr = "127.0.0.1:0"
-	l, err := gentcpacceptor.StartRaw(context.Background(), n, spec, h)
+	l, err := gentcpacceptor.StartRaw(context.Background(), spec, h, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +112,7 @@ func TestRawEnds(t *testing.T) {
 
 func TestRawStop(t *testing.T) {
 	n := proc.NewNode("")
-	l, err := gentcpacceptor.StartRaw(context.Background(), n, gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, copyEcho)
+	l, err := gentcpacceptor.StartRaw(context.Background(), gentcpacceptor.Spec{Addr: "127.0.0.1:0"}, copyEcho, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
