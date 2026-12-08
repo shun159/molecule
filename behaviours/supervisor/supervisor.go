@@ -188,7 +188,7 @@ func refTo(dest actor.Dest) actor.Ref[sup] { return actor.NewRef[sup](dest) }
 // exiting would: its children are stopped, then it exits with
 // proc.Shutdown. It returns once the supervisor is dead.
 func Stop(ctx context.Context, caller actor.Caller, sup actor.Dest) error {
-	n := caller.Node()
+	n := actor.NodeOf(caller)
 	pid, ok := sup.WhereIs(n)
 	if !ok {
 		return &actor.ExitError{To: sup, Reason: proc.NoProc}

@@ -45,22 +45,23 @@ func (Counter) HandleCast(n int, msg Add) (int, []actor.Effect) {
 }
 
 func Example() {
-	n := proc.NewNode("")
 	ctx := context.Background()
 
-	counter, err := genserver.Start(ctx, Counter{Initial: 10}, actor.WithName(actor.Local("counter")), actor.OnNode(n))
+	// On the node of the program; outside the processes, the caller is nil.
+	counter, err := genserver.Start(ctx, Counter{Initial: 10}, actor.WithName(actor.Local("counter")))
 	if err != nil {
 		panic(err)
 	}
-	counter.Cast(n, Add{5})
-	v, _ := counter.Call(ctx, n, Get{})
+	defer counter.Stop(ctx, nil)
+	counter.Cast(nil, Add{5})
+	v, _ := counter.Call(ctx, nil, Get{})
 	fmt.Println("get:", v)
 
 	// Elsewhere, reach it by name with the types taken from the behaviour.
 	byName := genserver.RefFor(Counter{}, actor.Local("counter"))
-	v, _ = byName.Call(ctx, n, Reset{})
+	v, _ = byName.Call(ctx, nil, Reset{})
 	fmt.Println("reset returned:", v)
-	v, _ = byName.Call(ctx, n, Get{})
+	v, _ = byName.Call(ctx, nil, Get{})
 	fmt.Println("get:", v)
 
 	// Output:
@@ -92,14 +93,14 @@ func (b Barrier) HandleCall(waiting []genserver.From[string], _ Wait, from gense
 }
 
 func Example_deferredReply() {
-	n := proc.NewNode("")
 	ctx := context.Background()
-	barrier, _ := genserver.Start(ctx, Barrier{N: 3}, actor.OnNode(n))
+	barrier, _ := genserver.Start(ctx, Barrier{N: 3})
+	defer barrier.Stop(ctx, nil)
 
 	done := make(chan string)
 	for range 3 {
 		go func() {
-			v, _ := barrier.Call(ctx, n, Wait{})
+			v, _ := barrier.Call(ctx, nil, Wait{})
 			done <- v
 		}()
 	}
