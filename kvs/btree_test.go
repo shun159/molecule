@@ -111,7 +111,7 @@ func checkTree(t *testing.T, root *bnode[int, int], size int, want map[int]int) 
 			t.Fatalf("get %d: %v", k, ok)
 		}
 	}
-	for _, b := range [][2]int{{-1, 5000}, {0, 0}, {100, 101}, {500, 1500}, {1999, 3000}} {
+	for _, b := range [][2]int{{-1, 5000}, {0, 0}, {50, 200}, {100, 101}, {255, 256}, {500, 1500}, {1999, 3000}} {
 		c := cursor[int, int]{cmp: cmp.Compare[int], hi: b[1], hasHi: true}
 		lo := b[0]
 		var got []int
