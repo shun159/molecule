@@ -14,7 +14,7 @@
 //
 // A process runs a function in a goroutine of its own:
 //
-//	pid := n.Spawn(func(s *proc.Self) error {
+//	pid := proc.Spawn(func(s *proc.Self) error {
 //		for {
 //			msg, err := s.Receive(context.Background())
 //			if err != nil {
@@ -35,10 +35,10 @@
 //
 // # Messages
 //
-// [Node.Send] and [Self.Send] put a message at the end of the mailbox of a
-// process. Sending never blocks and never fails: a message to a process
-// that does not exist is dropped. Messages from one process to another
-// arrive in the order they were sent.
+// [Send], [Node.Send] and [Self.Send] put a message at the end of the
+// mailbox of a process. Sending never blocks and never fails: a message to
+// a process that does not exist is dropped. Messages from one process to
+// another arrive in the order they were sent.
 //
 // Mailboxes are unbounded FIFO queues. A process that receives slower than
 // it is sent to has its mailbox grow without limit; a protocol that needs
