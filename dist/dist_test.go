@@ -32,7 +32,7 @@ func cluster(t testing.TB, cookie string, names ...string) ([]*proc.Node, []*dis
 	var dists []*dist.Dist
 	for _, name := range names {
 		n := proc.NewNode(name)
-		d, err := dist.Start(n, dist.Config{Listen: "127.0.0.1:0", Cookie: cookie, Resolve: resolve})
+		d, err := dist.Start(dist.Config{Listen: "127.0.0.1:0", Cookie: cookie, Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -283,8 +283,8 @@ func clusterWith(t *testing.T, cfgs map[string]dist.Config) ([]*proc.Node, []*di
 	for _, name := range []string{"a@test", "b@test"} {
 		n := proc.NewNode(name)
 		cfg := cfgs[name]
-		cfg.Listen, cfg.Resolve = "127.0.0.1:0", resolve
-		d, err := dist.Start(n, cfg)
+		cfg.Listen, cfg.Resolve, cfg.Node = "127.0.0.1:0", resolve, n
+		d, err := dist.Start(cfg)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -379,7 +379,7 @@ func TestEncodeError(t *testing.T) {
 }
 
 func TestUnnamed(t *testing.T) {
-	if _, err := dist.Start(proc.NewNode(""), dist.Config{}); err == nil {
+	if _, err := dist.Start(dist.Config{Node: proc.NewNode("")}); err == nil {
 		t.Error("an unnamed node distributed")
 	}
 }

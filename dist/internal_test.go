@@ -17,7 +17,7 @@ import (
 // process of c, which are dropped, and of b, which are not.
 func TestForgedFrames(t *testing.T) {
 	n := proc.NewNode("a@test")
-	d, err := Start(n, Config{})
+	d, err := Start(Config{Node: n})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,10 +77,11 @@ func TestSilentNode(t *testing.T) {
 	}()
 	n := proc.NewNode("a@test")
 	const tickTime = 200 * time.Millisecond
-	d, err := Start(n, Config{
+	d, err := Start(Config{
 		Cookie:   "c",
 		Resolve:  func(string) (string, bool) { return ln.Addr().String(), true },
 		TickTime: tickTime,
+		Node:     n,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -136,11 +137,12 @@ func TestSilentHeard(t *testing.T) {
 
 	n := proc.NewNode("a@test")
 	const silent = 100 * time.Millisecond
-	d, err := Start(n, Config{
+	d, err := Start(Config{
 		Cookie:   "c",
 		Resolve:  func(string) (string, bool) { return ln.Addr().String(), true },
 		TickTime: time.Minute,
 		Silent:   silent,
+		Node:     n,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -217,11 +219,12 @@ func TestIdleConnection(t *testing.T) {
 	var dists []*Dist
 	for _, name := range []string{"a@test", "b@test"} {
 		n := proc.NewNode(name)
-		d, err := Start(n, Config{
+		d, err := Start(Config{
 			Listen:   "127.0.0.1:0",
 			Cookie:   "c",
 			Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 			TickTime: tickTime,
+			Node:     n,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -252,13 +255,13 @@ func TestIdleConnection(t *testing.T) {
 // fail, as when the connection is lost, and the next send connects anew.
 func TestPeerKilled(t *testing.T) {
 	a, b := proc.NewNode("a@test"), proc.NewNode("b@test")
-	db, err := Start(b, Config{Listen: "127.0.0.1:0"})
+	db, err := Start(Config{Listen: "127.0.0.1:0", Node: b})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Stop()
 	addr := db.Addr().String()
-	da, err := Start(a, Config{Resolve: func(string) (string, bool) { return addr, true }})
+	da, err := Start(Config{Resolve: func(string) (string, bool) { return addr, true }, Node: a})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,10 +360,11 @@ func TestMaxQueue(t *testing.T) {
 	for _, shake := range []bool{false, true} {
 		addr := stuck(t, shake)
 		n := proc.NewNode("a@test")
-		d, err := Start(n, Config{
+		d, err := Start(Config{
 			Cookie:   "c",
 			Resolve:  func(string) (string, bool) { return addr, true },
 			MaxQueue: 4,
+			Node:     n,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -421,7 +425,7 @@ func TestStaleDial(t *testing.T) {
 	a, b := proc.NewNode("a@test"), proc.NewNode("b@test")
 	var ds []*Dist
 	for _, n := range []*proc.Node{a, b} {
-		d, err := Start(n, Config{Listen: "127.0.0.1:0", Resolve: resolve})
+		d, err := Start(Config{Listen: "127.0.0.1:0", Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}

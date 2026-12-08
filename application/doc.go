@@ -3,10 +3,12 @@
 // top, usually a supervisor, under a master process watching it.
 //
 //	func main() {
-//		n := proc.NewNode("echo@host")
-//		err := application.Run(context.Background(), n,
-//			application.App{Name: "echo", Start: supervisor.Child(echoSup)},
-//		)
+//		if err := proc.Init("echo@host"); err != nil {
+//			...
+//		}
+//		err := application.Run(context.Background(), []application.App{
+//			{Name: "echo", Start: supervisor.Child(echoSup)},
+//		})
 //		...
 //	}
 //

@@ -28,7 +28,7 @@ func TestOverDist(t *testing.T) {
 	var dists []*dist.Dist
 	for _, name := range []string{"a@test", "b@test"} {
 		n := proc.NewNode(name)
-		d, err := dist.Start(n, dist.Config{Listen: "127.0.0.1:0", Cookie: "c", Resolve: resolve})
+		d, err := dist.Start(dist.Config{Listen: "127.0.0.1:0", Cookie: "c", Resolve: resolve, Node: n})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -36,7 +36,7 @@ func TestOverDist(t *testing.T) {
 		mu.Lock()
 		addrs[name] = d.Addr().String()
 		mu.Unlock()
-		if _, err := pg.Start(ctx, n, actor.Local("pg")); err != nil {
+		if _, err := pg.Start(ctx, actor.Local("pg"), actor.OnNode(n)); err != nil {
 			t.Fatal(err)
 		}
 		m := n.Spawn(func(s *proc.Self) error {

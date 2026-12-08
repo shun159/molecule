@@ -93,10 +93,11 @@ func parseNodes(s string) map[string]string {
 
 // startDist connects n to the other nodes, at addrs, listening at its own.
 func startDist(n *proc.Node, addrs map[string]string) (*dist.Dist, error) {
-	return dist.Start(n, dist.Config{
+	return dist.Start(dist.Config{
 		Listen:   addrs[n.Name()],
 		Cookie:   "kvring",
 		Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 		TickTime: 4 * time.Second,
+		Node:     n,
 	})
 }

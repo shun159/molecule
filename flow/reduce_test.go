@@ -21,14 +21,14 @@ func zero() int        { return 0 }
 func TestReduce(t *testing.T) {
 	n := proc.NewNode("")
 	src := source(t, n, numbers{Limit: 1000})
-	partial, err := collect(t, flow.Run(timeout(t), n, flow.Reduce(flow.From[int](src), zero, sum), flow.Workers(4), flow.Max(16)))
+	partial, err := collect(t, flow.Run(timeout(t), flow.Reduce(flow.From[int](src), zero, sum), flow.Workers(4), flow.Max(16), flow.OnNode(n)))
 	if err != nil || len(partial) != 4 || sumOf(partial) != 999*1000/2 {
 		t.Fatalf("%v, %v", partial, err)
 	}
 
 	src = source(t, n, numbers{Limit: 1000})
 	one := flow.Reduce(flow.Partition(flow.Reduce(flow.From[int](src), zero, sum), 1, func(int) int { return 0 }), zero, sum)
-	total, err := collect(t, flow.Run(timeout(t), n, flow.Map(one, func(x int) int { return -x }), flow.Workers(4)))
+	total, err := collect(t, flow.Run(timeout(t), flow.Map(one, func(x int) int { return -x }), flow.Workers(4), flow.OnNode(n)))
 	if err != nil || !slices.Equal(total, []int{-999 * 1000 / 2}) {
 		t.Fatalf("%v, %v", total, err)
 	}
@@ -50,7 +50,7 @@ func TestReduceByKey(t *testing.T) {
 	count := func(c, _ int) int { return c + 1 }
 	src := source(t, n, numbers{Limit: 10000})
 	byKey := flow.ReduceByKey(flow.Partition(flow.From[int](src), 4, mod(10)), mod(10), zero, count)
-	kvs, err := collect(t, flow.Run(timeout(t), n, byKey, flow.Workers(3), flow.Max(64)))
+	kvs, err := collect(t, flow.Run(timeout(t), byKey, flow.Workers(3), flow.Max(64), flow.OnNode(n)))
 	if err != nil || len(kvs) != 10 {
 		t.Fatalf("%d keys, %v", len(kvs), err)
 	}
@@ -61,7 +61,7 @@ func TestReduceByKey(t *testing.T) {
 	}
 
 	src = source(t, n, numbers{Limit: 10000})
-	split, err := collect(t, flow.Run(timeout(t), n, flow.ReduceByKey(flow.From[int](src), mod(10), zero, count), flow.Workers(3), flow.Max(64)))
+	split, err := collect(t, flow.Run(timeout(t), flow.ReduceByKey(flow.From[int](src), mod(10), zero, count), flow.Workers(3), flow.Max(64), flow.OnNode(n)))
 	total := 0
 	for _, kv := range split {
 		total += kv.Value
@@ -90,7 +90,7 @@ func TestReduceEvery(t *testing.T) {
 	defer cancel()
 	windows := 0
 	counted := 0
-	for w, err := range flow.Run(ctx, n, flow.ReduceEvery(flow.From[int](src), every, zero, func(c, _ int) int { return c + 1 }), flow.Workers(2)) {
+	for w, err := range flow.Run(ctx, flow.ReduceEvery(flow.From[int](src), every, zero, func(c, _ int) int { return c + 1 }), flow.Workers(2), flow.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestReduceRange(t *testing.T) {
 	value := func(e kvs.Entry[int, int]) int { return e.Value }
 	byValue := flow.ReduceByKey(flow.Partition(flow.From[kvs.Entry[int, int]](r), 3, value), value, zero,
 		func(c int, _ kvs.Entry[int, int]) int { return c + 1 })
-	counts, err := collect(t, flow.Run(timeout(t), n, byValue, flow.Workers(4)))
+	counts, err := collect(t, flow.Run(timeout(t), byValue, flow.Workers(4), flow.OnNode(n)))
 	if err != nil || len(counts) != 7 {
 		t.Fatalf("%v, %v", counts, err)
 	}

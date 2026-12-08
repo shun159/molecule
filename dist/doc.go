@@ -2,8 +2,10 @@
 // node is distributed, its processes send to, link to and monitor the
 // processes of other nodes as they do their own, by PID.
 //
-//	n := proc.NewNode("a@host")
-//	d, err := dist.Start(n, dist.Config{
+//	if err := proc.Init("a@host"); err != nil {
+//		...
+//	}
+//	d, err := dist.Start(dist.Config{
 //		Listen:  ":4370",
 //		Cookie:  "secret",
 //		Resolve: func(node string) (string, bool) { return addrs[node] },

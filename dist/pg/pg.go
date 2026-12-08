@@ -97,8 +97,8 @@ type groups struct {
 
 // Start starts a scope registered as name. A actor.Local name makes it
 // share its groups with the scopes of the same name on other nodes.
-func Start(ctx context.Context, n *proc.Node, name actor.Name) (proc.PID, error) {
-	ref, err := genserver.Start(ctx, scopeFor(name), actor.WithName(name), actor.OnNode(n))
+func Start(ctx context.Context, name actor.Name, opts ...actor.Option) (proc.PID, error) {
+	ref, err := genserver.Start(ctx, scopeFor(name), append(slices.Clip(opts), actor.WithName(name))...)
 	return pidOf(ref), err
 }
 

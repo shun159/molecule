@@ -19,7 +19,7 @@ func TestPartition(t *testing.T) {
 	n := proc.NewNode("")
 	src := source(t, n, numbers{Limit: 1000})
 	f := flow.Map(flow.Partition(flow.From[int](src), 4, mod(10)), func(x int) int { return 2 * x })
-	got, err := collect(t, flow.Run(timeout(t), n, f, flow.Workers(3), flow.Max(32)))
+	got, err := collect(t, flow.Run(timeout(t), f, flow.Workers(3), flow.Max(32), flow.OnNode(n)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestPartitionTwice(t *testing.T) {
 	n := proc.NewNode("")
 	src := source(t, n, numbers{Limit: 2000})
 	f := flow.Partition(flow.Partition(flow.From[int](src), 3, mod(7)), 5, mod(11))
-	got, err := collect(t, flow.Run(timeout(t), n, f, flow.Workers(2), flow.Max(50)))
+	got, err := collect(t, flow.Run(timeout(t), f, flow.Workers(2), flow.Max(50), flow.OnNode(n)))
 	if err != nil || len(got) != 2000 {
 		t.Fatalf("%d events, %v", len(got), err)
 	}
@@ -49,7 +49,7 @@ func TestPartitionTwice(t *testing.T) {
 func TestPartitionKeyOrder(t *testing.T) {
 	n := proc.NewNode("")
 	src := source(t, n, numbers{Limit: 3000})
-	got, err := collect(t, flow.Run(timeout(t), n, flow.Partition(flow.From[int](src), 3, mod(5)), flow.Workers(1), flow.Max(16)))
+	got, err := collect(t, flow.Run(timeout(t), flow.Partition(flow.From[int](src), 3, mod(5)), flow.Workers(1), flow.Max(16), flow.OnNode(n)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestPartitionFewEvents(t *testing.T) {
 	n := proc.NewNode("")
 	for range 20 {
 		src := source(t, n, numbers{Limit: 1})
-		got, err := collect(t, flow.Run(timeout(t), n, flow.Partition(flow.From[int](src), 4, mod(3)), flow.Workers(8), flow.Max(1)))
+		got, err := collect(t, flow.Run(timeout(t), flow.Partition(flow.From[int](src), 4, mod(3)), flow.Workers(8), flow.Max(1), flow.OnNode(n)))
 		if err != nil || len(got) != 1 {
 			t.Fatalf("%v, %v", got, err)
 		}
@@ -86,7 +86,7 @@ func TestPartitionEnds(t *testing.T) {
 	src := source(t, n, numbers{Limit: 1 << 30, Alone: true})
 	watch, stop := n.Watch(ctx, src)
 	defer stop()
-	for _, err := range flow.Run(ctx, n, flow.Partition(flow.From[int](src), 3, mod(3)), flow.Workers(2), flow.Max(10)) {
+	for _, err := range flow.Run(ctx, flow.Partition(flow.From[int](src), 3, mod(3)), flow.Workers(2), flow.Max(10), flow.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ func TestPartitionEnds(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 		n.Send(bad, actor.Do(actor.Stop{Reason: boom}))
 	}()
-	if _, err := collect(t, flow.Run(ctx, n, flow.Partition(flow.From[int](bad), 2, mod(2)), flow.Workers(2))); !errors.Is(err, boom) {
+	if _, err := collect(t, flow.Run(ctx, flow.Partition(flow.From[int](bad), 2, mod(2)), flow.Workers(2), flow.OnNode(n))); !errors.Is(err, boom) {
 		t.Fatalf("ended with %v", err)
 	}
 }

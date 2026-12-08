@@ -82,7 +82,7 @@ func TestRun(t *testing.T) {
 	thirds := flow.Filter(doubled, func(x int) bool { return x%3 == 0 })
 	pairs := flow.FlatMap(thirds, func(x int, yield func(int)) { yield(x); yield(x + 1) })
 
-	got, err := collect(t, flow.Run(timeout(t), n, pairs, flow.Workers(4), flow.Max(64)))
+	got, err := collect(t, flow.Run(timeout(t), pairs, flow.Workers(4), flow.Max(64), flow.OnNode(n)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestRun(t *testing.T) {
 func TestRunInOrder(t *testing.T) {
 	n := proc.NewNode("")
 	src := source(t, n, numbers{Limit: 500})
-	got, err := collect(t, flow.Run(timeout(t), n, flow.Map(flow.From[int](src), func(x int) int { return -x }), flow.Workers(1), flow.Max(7)))
+	got, err := collect(t, flow.Run(timeout(t), flow.Map(flow.From[int](src), func(x int) int { return -x }), flow.Workers(1), flow.Max(7), flow.OnNode(n)))
 	if err != nil || len(got) != 500 || !slices.IsSortedFunc(got, func(a, b int) int { return b - a }) {
 		t.Fatalf("%d events, sorted %v, %v", len(got), slices.IsSorted(got), err)
 	}
@@ -112,7 +112,7 @@ func TestRunInOrder(t *testing.T) {
 func TestRunSources(t *testing.T) {
 	n := proc.NewNode("")
 	a, b := source(t, n, numbers{Limit: 300}), source(t, n, numbers{Limit: 50})
-	got, err := collect(t, flow.Run(timeout(t), n, flow.From[int](a, b), flow.Workers(3), flow.Max(16)))
+	got, err := collect(t, flow.Run(timeout(t), flow.From[int](a, b), flow.Workers(3), flow.Max(16), flow.OnNode(n)))
 	if err != nil || len(got) != 350 {
 		t.Fatalf("%d events, %v", len(got), err)
 	}
@@ -126,7 +126,7 @@ func TestRunEnds(t *testing.T) {
 	src := source(t, n, numbers{Limit: 1 << 30, Alone: true})
 	watch, stop := n.Watch(ctx, src)
 	defer stop()
-	for _, err := range flow.Run(ctx, n, flow.From[int](src), flow.Workers(2), flow.Max(10)) {
+	for _, err := range flow.Run(ctx, flow.From[int](src), flow.Workers(2), flow.Max(10), flow.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -143,7 +143,7 @@ func TestRunEnds(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 		n.Send(bad, actor.Do(actor.Stop{Reason: boom}))
 	}()
-	if _, err := collect(t, flow.Run(ctx, n, flow.From[int](bad), flow.Workers(2))); !errors.Is(err, boom) {
+	if _, err := collect(t, flow.Run(ctx, flow.From[int](bad), flow.Workers(2), flow.OnNode(n))); !errors.Is(err, boom) {
 		t.Fatalf("ended with %v", err)
 	}
 }
@@ -168,7 +168,7 @@ func TestRunRange(t *testing.T) {
 	sevens := flow.Filter(entries, func(e kvs.Entry[int, int]) bool { return e.Value == 0 })
 	keys := flow.Map(sevens, func(e kvs.Entry[int, int]) int { return e.Key })
 	sum := 0
-	for k, err := range flow.Run(timeout(t), n, keys, flow.Workers(4)) {
+	for k, err := range flow.Run(timeout(t), keys, flow.Workers(4), flow.OnNode(n)) {
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -189,7 +189,7 @@ func TestRunFewEvents(t *testing.T) {
 	n := proc.NewNode("")
 	for range 20 {
 		src := source(t, n, numbers{Limit: 1})
-		got, err := collect(t, flow.Run(timeout(t), n, flow.From[int](src), flow.Workers(8), flow.Max(1)))
+		got, err := collect(t, flow.Run(timeout(t), flow.From[int](src), flow.Workers(8), flow.Max(1), flow.OnNode(n)))
 		if err != nil || len(got) != 1 {
 			t.Fatalf("%v, %v", got, err)
 		}

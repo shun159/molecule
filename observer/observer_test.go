@@ -27,14 +27,14 @@ func (crasher) HandleCast(struct{}, string) (struct{}, []actor.Effect) { panic("
 func startApp(t *testing.T, n *proc.Node) *application.Running {
 	t.Helper()
 	inner := supervisor.Spec{Children: []supervisor.ChildSpec{{ID: "c", Start: genserver.Child(crasher{})}}}
-	r, err := application.Start(context.Background(), n, application.App{Name: "app", Start: supervisor.Child(supervisor.Spec{
+	r, err := application.Start(context.Background(), []application.App{{Name: "app", Start: supervisor.Child(supervisor.Spec{
 		Intensity: 5,
 		Children: []supervisor.ChildSpec{
 			{ID: "a", Start: genserver.Child(crasher{})},
 			{ID: "inner", Start: supervisor.Child(inner), Type: supervisor.Supervisor},
 			{ID: "pool", Start: supervisor.DynamicChild(supervisor.DynamicSpec{}), Type: supervisor.Supervisor},
 		},
-	})})
+	})}}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

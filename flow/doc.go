@@ -6,7 +6,7 @@
 //	lines := flow.From[string](tail)                  // Flow[string, string]
 //	recs := flow.Map(lines, parseLine)                // Flow[string, record]
 //	good := flow.Filter(recs, record.valid)           // Flow[string, record]
-//	for r, err := range flow.Run(ctx, node, good, flow.Workers(4)) {
+//	for r, err := range flow.Run(ctx, good, flow.Workers(4)) {
 //
 // A Flow[S, T] takes events of type S, of its sources, and gives events of
 // type T: Map and the others return another, the operation fused at its

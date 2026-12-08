@@ -21,7 +21,7 @@ func BenchmarkRun(b *testing.B) {
 				func(x int) bool { return x > 0 }), func(x int) int { return x - 1 })
 			b.ResetTimer()
 			sum := 0
-			for x, err := range flow.Run(context.Background(), n, f, flow.Workers(workers)) {
+			for x, err := range flow.Run(context.Background(), f, flow.Workers(workers), flow.OnNode(n)) {
 				if err != nil {
 					b.Fatal(err)
 				}
@@ -51,7 +51,7 @@ func reduceByKey(b *testing.B, keys int) {
 		func() int { return 0 }, func(c, _ int) int { return c + 1 })
 	b.ResetTimer()
 	total := 0
-	for kv, err := range flow.Run(context.Background(), n, f, flow.Workers(4)) {
+	for kv, err := range flow.Run(context.Background(), f, flow.Workers(4), flow.OnNode(n)) {
 		if err != nil {
 			b.Fatal(err)
 		}

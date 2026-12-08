@@ -78,7 +78,7 @@ func eventually(t *testing.T, what string, cond func() bool) {
 func TestStartStop(t *testing.T) {
 	n := proc.NewNode("")
 	var log events
-	r, err := application.Start(context.Background(), n, app("one", &log, "a", "b"), app("two", &log, "c"))
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a", "b"), app("two", &log, "c")}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestPermanentEnds(t *testing.T) {
 	rec, logger := testlog.New()
 	n := proc.NewNode("", proc.WithLogger(logger))
 	var log events
-	r, err := application.Start(context.Background(), n, app("one", &log, "a"), app("two", &log, "b"))
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a"), app("two", &log, "b")}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestTemporaryEnds(t *testing.T) {
 	var log events
 	temp := app("two", &log, "b")
 	temp.Restart = application.Temporary
-	r, err := application.Start(context.Background(), n, app("one", &log, "a"), temp)
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a"), temp}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestStartFails(t *testing.T) {
 	bad := application.App{Name: "bad", Start: supervisor.StartFunc(func(context.Context, *proc.Self) (proc.PID, error) {
 		return proc.PID{}, errors.New("no")
 	})}
-	_, err := application.Start(context.Background(), n, app("one", &log, "a"), bad)
+	_, err := application.Start(context.Background(), []application.App{app("one", &log, "a"), bad}, actor.OnNode(n))
 	if err == nil || !strings.Contains(err.Error(), "application bad") {
 		t.Errorf("Start: %v", err)
 	}
@@ -212,7 +212,7 @@ func TestShutdownTime(t *testing.T) {
 			}
 		})
 	})
-	r, err := application.Start(context.Background(), n, application.App{Name: "s", Start: stubborn, Shutdown: 20 * time.Millisecond})
+	r, err := application.Start(context.Background(), []application.App{{Name: "s", Start: stubborn, Shutdown: 20 * time.Millisecond}}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestRun(t *testing.T) {
 	var log events
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- application.Run(ctx, n, app("one", &log, "a")) }()
+	go func() { done <- application.Run(ctx, []application.App{app("one", &log, "a")}, actor.OnNode(n)) }()
 	eventually(t, "a started", func() bool { return len(log.get()) == 1 })
 	cancel()
 	if err := <-done; err != nil {
@@ -249,7 +249,7 @@ func TestRunDoneWhileStarting(t *testing.T) {
 	var log events
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := application.Run(ctx, n, app("one", &log, "a"), app("two", &log, "b")); err != nil {
+	if err := application.Run(ctx, []application.App{app("one", &log, "a"), app("two", &log, "b")}, actor.OnNode(n)); err != nil {
 		t.Errorf("Run: %v", err)
 	}
 	if got := log.get(); !slices.Equal(got, []string{"start a", "start b", "stop b", "stop a"}) {
@@ -261,7 +261,7 @@ func TestRunDoneWhileStarting(t *testing.T) {
 func TestStartLater(t *testing.T) {
 	n := proc.NewNode("")
 	var log events
-	r, err := application.Start(context.Background(), n, app("one", &log, "a"))
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a")}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,7 +285,7 @@ func TestStartLater(t *testing.T) {
 func TestStartLaterFails(t *testing.T) {
 	n := proc.NewNode("")
 	var log events
-	r, err := application.Start(context.Background(), n, app("one", &log, "a"))
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a")}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +307,7 @@ func TestStartLaterFails(t *testing.T) {
 func TestStartAfterStop(t *testing.T) {
 	n := proc.NewNode("")
 	var log events
-	r, err := application.Start(context.Background(), n, app("one", &log, "a"))
+	r, err := application.Start(context.Background(), []application.App{app("one", &log, "a")}, actor.OnNode(n))
 	if err != nil {
 		t.Fatal(err)
 	}

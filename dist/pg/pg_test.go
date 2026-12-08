@@ -127,7 +127,7 @@ func TestSendEffect(t *testing.T) {
 func TestRealProcesses(t *testing.T) {
 	n := proc.NewNode("")
 	ctx := context.Background()
-	if _, err := pg.Start(ctx, n, actor.Local("pg")); err != nil {
+	if _, err := pg.Start(ctx, actor.Local("pg"), actor.OnNode(n)); err != nil {
 		t.Fatal(err)
 	}
 	a := n.Spawn(func(s *proc.Self) error { _, err := s.Receive(ctx); return err })
