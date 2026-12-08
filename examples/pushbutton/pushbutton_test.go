@@ -8,7 +8,6 @@ import (
 
 	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/genstatem"
-	"github.com/shun159/molecule/proc"
 )
 
 func TestRun(t *testing.T) {
@@ -47,7 +46,7 @@ func TestStateFunctions(t *testing.T) {
 }
 
 func TestStopUnknown(t *testing.T) {
-	if err := stop(context.Background(), proc.NewNode("")); err == nil {
+	if err := stop(context.Background()); err == nil {
 		t.Error("stop of a machine not running succeeded")
 	}
 }

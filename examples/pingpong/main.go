@@ -58,30 +58,32 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	n, d, err := startNode(*name, dist.Config{Listen: *listen, Cookie: *cookie, Resolve: others.resolve})
+	if err := proc.Init(*name); err != nil {
+		log.Fatal(err)
+	}
+	d, err := startNode(proc.Default(), dist.Config{Listen: *listen, Cookie: *cookie, Resolve: others.resolve})
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer d.Stop()
 	log.Printf("%s: listening on %v", *name, d.Addr())
 	if *ping != "" {
-		n.Spawn(pinger(os.Stdout, *ping, time.Second))
+		proc.Spawn(pinger(os.Stdout, *ping, time.Second))
 	}
 	<-ctx.Done()
 }
 
-// startNode starts a distributed node running the pong server.
-func startNode(name string, cfg dist.Config) (*proc.Node, *dist.Dist, error) {
-	n := proc.NewNode(name)
+// startNode distributes n and starts the pong server on it.
+func startNode(n *proc.Node, cfg dist.Config) (*dist.Dist, error) {
 	cfg.Node = n
 	d, err := dist.Start(cfg)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	pong := PongServer{node: name}
+	pong := PongServer{node: n.Name()}
 	if _, err := genserver.Start(context.Background(), pong, actor.WithName(pongName), actor.OnNode(n)); err != nil {
 		d.Stop()
-		return nil, nil, err
+		return nil, err
 	}
-	return n, d, nil
+	return d, nil
 }

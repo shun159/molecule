@@ -20,7 +20,6 @@ import (
 	"os/signal"
 
 	"github.com/shun159/molecule/behaviours/supervisor"
-	"github.com/shun159/molecule/proc"
 )
 
 func main() {
@@ -30,14 +29,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	n := proc.NewNode("chat@localhost")
-	app, err := startChat(context.Background(), n, *addr)
+	app, err := startChat(context.Background(), *addr)
 	if err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("chat: listening on %v", app.listener.Addr())
 	<-ctx.Done()
-	if err := supervisor.Stop(context.Background(), n, app.sup); err != nil {
+	if err := supervisor.Stop(context.Background(), nil, app.sup); err != nil {
 		log.Fatal(err)
 	}
 }

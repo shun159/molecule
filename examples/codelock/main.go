@@ -37,21 +37,20 @@ func main() {
 // openTime, and writes what the door shows to w.
 func run(w io.Writer, openTime time.Duration) error {
 	ctx := context.Background()
-	n := proc.NewNode("codelock@localhost")
-	display := startDisplay(n, w)
-	pid, err := genstatem.Start(ctx, CodeLock{Code: []int{1, 2, 3}, OpenTime: openTime, Display: display}, actor.OnNode(n))
+	display := startDisplay(w)
+	pid, err := genstatem.Start(ctx, CodeLock{Code: []int{1, 2, 3}, OpenTime: openTime, Display: display})
 	if err != nil {
 		return err
 	}
 	lock := actor.NewRef[CodeLock](pid)
 	press := func(buttons ...int) {
 		for _, b := range buttons {
-			lock.Cast(n, Button{b})
+			lock.Cast(nil, Button{b})
 		}
 	}
 	status := func() {
-		state, _ := lock.Call(ctx, n, Status{})
-		show(n, display, "status: "+state)
+		state, _ := lock.Call(ctx, nil, Status{})
+		show(display, "status: "+state)
 	}
 
 	press(1, 2, 4) // wrong
@@ -66,17 +65,17 @@ func run(w io.Writer, openTime time.Duration) error {
 
 	// Wait for the lock to have handled all, so that what it sent the
 	// display is in before the sync.
-	lock.Call(ctx, n, Status{})
-	sync(n, display)
-	shutdown(n, pid, display)
+	lock.Call(ctx, nil, Status{})
+	sync(display)
+	shutdown(pid, display)
 	return nil
 }
 
 // shutdown kills the processes and waits until they are gone.
-func shutdown(n *proc.Node, pids ...proc.PID) {
+func shutdown(pids ...proc.PID) {
 	for _, pid := range pids {
-		down, stop := n.Watch(context.Background(), pid)
-		n.Spawn(func(s *proc.Self) error { s.Exit(pid, proc.Kill); return nil })
+		down, stop := proc.Default().Watch(context.Background(), pid)
+		proc.Spawn(func(s *proc.Self) error { s.Exit(pid, proc.Kill); return nil })
 		<-down.Done()
 		stop()
 	}

@@ -10,8 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-
-	"github.com/shun159/molecule/proc"
 )
 
 func main() {
@@ -23,21 +21,20 @@ func main() {
 
 func run(w io.Writer) error {
 	ctx := context.Background()
-	n := proc.NewNode("pushbutton@localhost")
-	if _, err := start(ctx, n); err != nil {
+	if _, err := start(ctx); err != nil {
 		return err
 	}
 	for range 3 {
-		status, err := push(ctx, n)
+		status, err := push(ctx)
 		if err != nil {
 			return err
 		}
 		fmt.Fprintln(w, "push:", status)
 	}
-	count, err := getCount(ctx, n)
+	count, err := getCount(ctx)
 	if err != nil {
 		return err
 	}
 	fmt.Fprintln(w, "count:", count)
-	return stop(ctx, n)
+	return stop(ctx)
 }

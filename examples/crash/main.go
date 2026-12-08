@@ -33,24 +33,26 @@ func main() {
 		Level:       slog.LevelDebug, // show the restarts too
 		ReplaceAttr: shortStack,
 	}))
-	if err := run(os.Stdout, logger); err != nil {
+	if err := proc.Init("crash@localhost", proc.WithLogger(logger)); err != nil {
+		log.Fatal(err)
+	}
+	if err := run(os.Stdout); err != nil {
 		log.Fatal(err)
 	}
 }
 
 // run plays the scenario, writing what the client sees to w.
-func run(w io.Writer, logger *slog.Logger) error {
+func run(w io.Writer) error {
 	ctx := context.Background()
-	n := proc.NewNode("crash@localhost", proc.WithLogger(logger))
-	sup, err := startCrashSup(ctx, n)
+	sup, err := startCrashSup(ctx)
 	if err != nil {
 		return err
 	}
 
 	calc := calcRef
-	calc.Cast(n, Add{40})
-	calc.Cast(n, Add{2})
-	v, err := calc.Call(ctx, n, Get{})
+	calc.Cast(nil, Add{40})
+	calc.Cast(nil, Add{2})
+	v, err := calc.Call(ctx, nil, Get{})
 	if err != nil {
 		return err
 	}
@@ -59,35 +61,35 @@ func run(w io.Writer, logger *slog.Logger) error {
 	for i := 1; i <= 3; i++ {
 		// Dividing by zero panics in the server: the call fails with the
 		// server's exit reason, and the supervisor restarts it.
-		_, err = calc.Call(ctx, n, Div{By: 0})
+		_, err = calc.Call(ctx, nil, Div{By: 0})
 		fmt.Fprintf(w, "crash %d: call failed: %v\n", i, err)
 
-		v, err = callAfterRestart(ctx, n, Get{})
+		v, err = callAfterRestart(ctx, Get{})
 		if err != nil {
 			return err
 		}
 		fmt.Fprintf(w, "crash %d: restarted, value back to %d\n", i, v)
-		calc.Cast(n, Add{i})
+		calc.Cast(nil, Add{i})
 	}
 
 	// One more right away is too many restarts within the period: the
 	// supervisor stops, and with it the server.
-	down, stop := n.Watch(ctx, sup)
+	down, stop := proc.Default().Watch(ctx, sup)
 	defer stop()
-	calc.Call(ctx, n, Div{By: 0})
+	calc.Call(ctx, nil, Div{By: 0})
 	<-down.Done()
 	fmt.Fprintf(w, "crash 4: supervisor gave up: %v\n", context.Cause(down))
-	_, err = calc.Call(ctx, n, Get{})
+	_, err = calc.Call(ctx, nil, Get{})
 	fmt.Fprintf(w, "calc is gone: %v\n", err)
 	return nil
 }
 
 // callAfterRestart calls the server, waiting for its restart: until the
 // supervisor has started the new one, the name is not registered.
-func callAfterRestart(ctx context.Context, n *proc.Node, req CalcReq) (int, error) {
+func callAfterRestart(ctx context.Context, req CalcReq) (int, error) {
 	deadline := time.Now().Add(time.Second)
 	for {
-		v, err := calcRef.Call(ctx, n, req)
+		v, err := calcRef.Call(ctx, nil, req)
 		if !errors.Is(err, proc.NoProc) || time.Now().After(deadline) {
 			return v, err
 		}

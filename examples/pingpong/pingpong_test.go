@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shun159/molecule/dist"
+	"github.com/shun159/molecule/proc"
 )
 
 // syncBuffer is a buffer written by the pinger and read by the test.
@@ -40,7 +41,7 @@ func TestPingPong(t *testing.T) {
 	}
 	start := func(name string) *dist.Dist {
 		t.Helper()
-		_, d, err := startNode(name, dist.Config{Listen: "127.0.0.1:0", Cookie: "c", Resolve: resolve})
+		d, err := startNode(proc.NewNode(name), dist.Config{Listen: "127.0.0.1:0", Cookie: "c", Resolve: resolve})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -51,7 +52,8 @@ func TestPingPong(t *testing.T) {
 		return d
 	}
 	b := start("b@test")
-	a, d, err := startNode("a@test", dist.Config{Cookie: "c", Resolve: resolve})
+	a := proc.NewNode("a@test")
+	d, err := startNode(a, dist.Config{Cookie: "c", Resolve: resolve})
 	if err != nil {
 		t.Fatal(err)
 	}

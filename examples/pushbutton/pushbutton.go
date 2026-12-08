@@ -29,20 +29,20 @@ var (
 // caller.
 //
 
-func start(ctx context.Context, n *proc.Node) (proc.PID, error) {
-	return genstatem.Start(ctx, Pushbutton{}, actor.WithName(name), actor.OnNode(n))
+func start(ctx context.Context) (proc.PID, error) {
+	return genstatem.Start(ctx, Pushbutton{}, actor.WithName(name))
 }
 
-func push(ctx context.Context, n *proc.Node) (string, error) {
-	return button.Call(ctx, n, pushReq{})
+func push(ctx context.Context) (string, error) {
+	return button.Call(ctx, nil, pushReq{})
 }
 
-func getCount(ctx context.Context, n *proc.Node) (int, error) {
-	return button.Call(ctx, n, getCountReq{})
+func getCount(ctx context.Context) (int, error) {
+	return button.Call(ctx, nil, getCountReq{})
 }
 
-func stop(ctx context.Context, n *proc.Node) error {
-	return genstatem.Stop(ctx, n, name)
+func stop(ctx context.Context) error {
+	return genstatem.Stop(ctx, nil, name)
 }
 
 // The requests, the atoms push and get_count, each with the type of its

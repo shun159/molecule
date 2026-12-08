@@ -25,7 +25,7 @@ type chat struct {
 
 // startChat starts the supervision tree. The scope comes first: if it
 // fails, the connections, whose membership it held, are restarted too.
-func startChat(ctx context.Context, n *proc.Node, addr string) (*chat, error) {
+func startChat(ctx context.Context, addr string) (*chat, error) {
 	// The sockets cut lines, of a reasonable length.
 	listener := gentcpacceptor.NewListener(gentcpacceptor.Spec{
 		Addr:    addr,
@@ -37,7 +37,7 @@ func startChat(ctx context.Context, n *proc.Node, addr string) (*chat, error) {
 			{ID: "chat_pg", Start: pg.Child(scope)},
 			listener.ChildSpec("chat_listener"),
 		},
-	}, actor.OnNode(n))
+	})
 	if err != nil {
 		return nil, err
 	}

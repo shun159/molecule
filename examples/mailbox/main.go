@@ -19,9 +19,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/shun159/molecule/actor"
 	"github.com/shun159/molecule/behaviours/genserver"
-	"github.com/shun159/molecule/proc"
 )
 
 const usage = `mailbox OPTIONS
@@ -51,17 +49,16 @@ func run(args []string, w io.Writer) error {
 	}
 
 	ctx := context.Background()
-	n := proc.NewNode("mailbox@localhost")
-	receiver, err := genserver.Start(ctx, Receiver{Expect: size * pass}, actor.OnNode(n))
+	receiver, err := genserver.Start(ctx, Receiver{Expect: size * pass})
 	if err != nil {
 		return err
 	}
 
 	start := time.Now()
 	for range size {
-		ping(n, receiver, pass)
+		ping(receiver, pass)
 	}
-	pongs, err := receiver.Call(ctx, n, Wait{})
+	pongs, err := receiver.Call(ctx, nil, Wait{})
 	if err != nil {
 		return err
 	}

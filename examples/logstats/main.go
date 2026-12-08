@@ -40,8 +40,7 @@ import (
 
 func main() {
 	name, addrs, gen, c := parseFlags()
-	n := proc.NewNode(name)
-	d, err := startDist(n, addrs)
+	d, err := startNode(name, addrs)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -56,7 +55,7 @@ func main() {
 			}
 		}()
 	}
-	app, err := startLogstats(context.Background(), n, c)
+	app, err := startLogstats(context.Background(), proc.Default(), c)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -103,13 +102,16 @@ func parseNodes(s string) map[string]string {
 	return addrs
 }
 
-// startDist connects n to the other nodes, at addrs, listening at its own.
-func startDist(n *proc.Node, addrs map[string]string) (*dist.Dist, error) {
+// startNode makes the node of the program, named name, and connects it
+// to the other nodes, at addrs, listening at its own.
+func startNode(name string, addrs map[string]string) (*dist.Dist, error) {
+	if err := proc.Init(name); err != nil {
+		return nil, err
+	}
 	return dist.Start(dist.Config{
-		Listen:   addrs[n.Name()],
+		Listen:   addrs[name],
 		Cookie:   "logstats",
 		Resolve:  func(node string) (string, bool) { a, ok := addrs[node]; return a, ok },
 		TickTime: 4 * time.Second,
-		Node:     n,
 	})
 }

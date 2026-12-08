@@ -57,14 +57,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	n := proc.NewNode("echo@localhost")
-	app, a, err := startEcho(context.Background(), n, addr)
+	app, a, err := startEcho(context.Background(), addr)
 	if err != nil {
 		log.Fatal(err)
 	}
 	log.Printf("echo: listening on %v", a)
 	if ol != nil {
-		go http.Serve(ol, observer.Handler(n, app))
+		go http.Serve(ol, observer.Handler(proc.Default(), app))
 		log.Printf("echo: observer on http://%v/", ol.Addr())
 	}
 
@@ -72,7 +71,7 @@ func main() {
 	case <-ctx.Done():
 	case <-app.Done(): // the tree gave up
 	}
-	shutdown(n, app)
+	shutdown(app)
 }
 
 // parseFlags returns the address to listen on, and the listener of the
@@ -99,8 +98,8 @@ func parseFlags() (addr string, observerListener net.Listener) {
 
 // shutdown logs what the echo served, and stops its tree, in order: the
 // listener, the connections, the stats.
-func shutdown(n *proc.Node, app *application.Running) {
-	if s, err := statsRef.Call(context.Background(), n, GetStats{}); err == nil {
+func shutdown(app *application.Running) {
+	if s, err := statsRef.Call(context.Background(), nil, GetStats{}); err == nil {
 		log.Printf("echo: served %d connections, %d bytes", s.Total, s.Bytes)
 	}
 	if err := app.Stop(context.Background()); err != nil {

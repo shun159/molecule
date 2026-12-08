@@ -20,8 +20,6 @@ import (
 	"log"
 	"runtime"
 	"time"
-
-	"github.com/shun159/molecule/proc"
 )
 
 func main() {
@@ -31,9 +29,8 @@ func main() {
 	compare := flag.Bool("compare", false, "time a loop on one core as well")
 	flag.Parse()
 
-	node := proc.Default()
 	start := time.Now()
-	best, err := Run(context.Background(), node, *n, *chunk, *workers)
+	best, err := Run(context.Background(), *n, *chunk, *workers)
 	if err != nil {
 		log.Fatal(err)
 	}

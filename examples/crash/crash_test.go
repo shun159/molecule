@@ -3,16 +3,35 @@ package main
 import (
 	"bytes"
 	"log/slog"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/shun159/molecule/internal/testlog"
+	"github.com/shun159/molecule/proc"
 )
 
+// rec has the reports of the node of the program, as main has them
+// logged.
+var rec *testlog.Recorder
+
+func TestMain(m *testing.M) {
+	var logger *slog.Logger
+	rec, logger = testlog.New()
+	if err := proc.Init("crash@localhost", proc.WithLogger(logger)); err != nil {
+		panic(err)
+	}
+	os.Exit(m.Run())
+}
+
 func TestScenario(t *testing.T) {
-	rec, logger := testlog.New()
+	reports := []string{"behaviour terminating", "crash report", "supervisor child terminated", "supervisor child started", "supervisor shutting down"}
+	before := make(map[string]int)
+	for _, msg := range reports {
+		before[msg] = len(rec.Records(msg))
+	}
 	var out bytes.Buffer
-	if err := run(&out, logger); err != nil {
+	if err := run(&out); err != nil {
 		t.Fatal(err)
 	}
 
@@ -39,7 +58,7 @@ func TestScenario(t *testing.T) {
 		"supervisor child started":    4, // the first start and 3 restarts
 		"supervisor shutting down":    1,
 	} {
-		if got := len(rec.Records(msg)); got != count {
+		if got := len(rec.Records(msg)) - before[msg]; got != count {
 			t.Errorf("%d %q reports, want %d", got, msg, count)
 		}
 	}
